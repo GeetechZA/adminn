@@ -47,6 +47,7 @@ button{cursor:pointer}textarea{min-height:90px}
  <div class="flex flex-wrap gap-2">
   <button class="navbtn active" data-tab="overview">Overview &amp; Orders</button>
   <button class="navbtn" data-tab="inventory">Inventory Management</button>
+  <button class="navbtn" data-tab="specials">Homepage Specials</button>
  </div>
 
  <section id="overviewTab" class="space-y-6">
@@ -113,6 +114,31 @@ button{cursor:pointer}textarea{min-height:90px}
    <div id="products" class="space-y-3"><p class="text-zinc-400">Loading inventory...</p></div>
   </section>
  </section>
+
+ <section id="specialsTab" class="hidden space-y-6">
+  <div><h2 class="text-2xl font-bold">Homepage Specials</h2><p class="text-zinc-400 text-sm mt-1">Choose an iPhone, set a promotional price and publish it to the Geetech homepage. The normal selling price stays unchanged.</p></div>
+  <section class="panel p-5 border border-amber-400/30">
+   <h3 id="specialFormTitle" class="text-xl font-bold gold">Create a Homepage Special</h3>
+   <form id="specialForm" class="space-y-4 mt-4">
+    <input type="hidden" id="specialId">
+    <label class="block text-sm text-zinc-300">Choose an iPhone<select id="specialProduct" class="mt-2" required><option value="">Loading inventory...</option></select></label>
+    <div class="grid sm:grid-cols-2 gap-4">
+     <label class="block text-sm text-zinc-300">Special price (R)<input id="specialPrice" class="mt-2" type="number" min="1" step="1" placeholder="e.g. 5900" required></label>
+     <label class="block text-sm text-zinc-300">Promotion label<input id="specialLabel" class="mt-2" maxlength="32" value="SPECIAL TODAY" placeholder="SPECIAL TODAY" required></label>
+     <label class="block text-sm text-zinc-300">Starts<input id="specialStart" class="mt-2" type="datetime-local" required></label>
+     <label class="block text-sm text-zinc-300">Ends<input id="specialEnd" class="mt-2" type="datetime-local" required></label>
+     <label class="block text-sm text-zinc-300">Display order (lower appears first)<input id="specialOrder" class="mt-2" type="number" min="0" step="1" value="1"></label>
+    </div>
+    <p class="text-xs text-zinc-500">The special price is used on the homepage and in the shopping cart while the promotion is active. Your regular product price is not changed.</p>
+    <div class="flex flex-wrap gap-3"><button id="saveSpecial" class="flex-1 bg-amber-400 text-black font-bold py-3 rounded-xl" type="submit">Publish Special</button><button id="cancelSpecialEdit" type="button" class="hidden bg-white/10 px-5 py-3 rounded-xl">Cancel Edit</button></div>
+   </form>
+   <p id="specialMessage" class="text-sm mt-3"></p>
+  </section>
+  <section class="panel p-5">
+   <div class="flex justify-between items-center gap-3 mb-4"><div><h3 class="text-xl font-bold">Published &amp; Scheduled Specials</h3><p class="text-zinc-400 text-xs mt-1">Expired promotions automatically stop showing on the website.</p></div><button id="refreshSpecials" class="bg-white/10 px-4 py-2 rounded-xl text-sm">Refresh</button></div>
+   <div id="specialsList" class="space-y-3"><p class="text-zinc-400">Loading specials...</p></div>
+  </section>
+ </section>
  <p id="dashboardMessage" class="text-sm text-zinc-400"></p>
 </section>
 </main>
@@ -133,18 +159,18 @@ const ADMIN_EMAIL="given.ngomane24@gmail.com";
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(),db=firebase.firestore();
 const $=id=>document.getElementById(id);
-let unsubscribeOrders=null,unsubscribeProducts=null,allOrders=[],allProducts=[];
+let unsubscribeOrders=null,unsubscribeProducts=null,unsubscribeSpecials=null,allOrders=[],allProducts=[],allSpecials=[];
 
 function money(v){return "R"+Number(v||0).toLocaleString("en-ZA");}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function dateText(t){return t&&t.toDate?t.toDate().toLocaleString("en-ZA"):"Date unavailable";}
 function showLogin(m){$("login").classList.remove("hidden");$("dashboard").classList.add("hidden");$("logout").classList.add("hidden");$("loginError").textContent=m||"";}
-function showDashboard(u){$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");$("welcome").textContent="Signed in as "+u.email;listenOrders();listenProducts();}
-function stopListening(){if(unsubscribeOrders){unsubscribeOrders();unsubscribeOrders=null;}if(unsubscribeProducts){unsubscribeProducts();unsubscribeProducts=null;}}
+function showDashboard(u){$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");$("welcome").textContent="Signed in as "+u.email;listenOrders();listenProducts();listenSpecials();}
+function stopListening(){if(unsubscribeOrders){unsubscribeOrders();unsubscribeOrders=null;}if(unsubscribeProducts){unsubscribeProducts();unsubscribeProducts=null;}if(unsubscribeSpecials){unsubscribeSpecials();unsubscribeSpecials=null;}}
 
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{
  document.querySelectorAll("[data-tab]").forEach(x=>x.classList.remove("active"));b.classList.add("active");
- $("overviewTab").classList.toggle("hidden",b.dataset.tab!=="overview");$("inventoryTab").classList.toggle("hidden",b.dataset.tab!=="inventory");
+ $("overviewTab").classList.toggle("hidden",b.dataset.tab!=="overview");$("inventoryTab").classList.toggle("hidden",b.dataset.tab!=="inventory");$("specialsTab").classList.toggle("hidden",b.dataset.tab!=="specials");
 }));
 
 /* ORDERS */
@@ -263,7 +289,7 @@ function listenProducts(){
  if(unsubscribeProducts)unsubscribeProducts();
  $("products").innerHTML='<p class="text-zinc-400">Loading inventory...</p>';
  unsubscribeProducts=db.collection("products").onSnapshot(s=>{
-  allProducts=s.docs.map(d=>({id:d.id,...d.data()}));renderProducts();
+  allProducts=s.docs.map(d=>({id:d.id,...d.data()}));renderProducts();populateSpecialProducts($("specialProduct").value);
  },e=>{$("products").innerHTML='<p class="text-red-400">Inventory error: '+safe(e.message)+'</p>';});
 }
 function renderProducts(){
@@ -320,6 +346,33 @@ $("productForm").addEventListener("submit",async e=>{
  }catch(e){$("productMessage").textContent="Could not save product: "+e.message;}
  finally{$("saveProduct").disabled=false;$("saveProduct").textContent=$("productId").value?"Update iPhone":"Save iPhone";}
 });
+
+/* HOMEPAGE SPECIALS */
+function toLocalInput(date){const d=new Date(date.getTime()-date.getTimezoneOffset()*60000);return d.toISOString().slice(0,16);}
+function dateValue(v){return v&&v.toDate?v.toDate():null;}
+function listenSpecials(){
+ if(unsubscribeSpecials)unsubscribeSpecials();
+ $("specialsList").innerHTML='<p class="text-zinc-400">Loading specials...</p>';
+ unsubscribeSpecials=db.collection("homepageSpecials").onSnapshot(s=>{allSpecials=s.docs.map(d=>({id:d.id,...d.data()}));renderSpecials();},e=>{$("specialsList").innerHTML='<p class="text-red-400">Could not load specials: '+safe(e.message)+'</p>';});
+}
+function populateSpecialProducts(selected){
+ const available=allProducts.filter(p=>p.active!==false);
+ $("specialProduct").innerHTML='<option value="">Select an iPhone...</option>'+available.map(p=>'<option value="'+safe(p.id)+'" '+(p.id===selected?'selected':'')+'>'+safe(p.model)+' — '+safe(p.spec)+' ('+safe(p.price||'No regular price')+')</option>').join("");
+}
+function specialStatus(s){const now=Date.now(),start=dateValue(s.startAt),end=dateValue(s.endAt);if(s.active===false)return "Paused";if(start&&now<start.getTime())return "Scheduled";if(end&&now>end.getTime())return "Expired";return "Live";}
+function renderSpecials(){
+ populateSpecialProducts($("specialProduct").value);
+ if(!allSpecials.length){$("specialsList").innerHTML='<p class="text-zinc-400 py-4">No homepage specials yet. Choose an iPhone above to create your first offer.</p>';return;}
+ const sorted=allSpecials.slice().sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0));
+ $("specialsList").innerHTML=sorted.map(s=>{const status=specialStatus(s),start=dateValue(s.startAt),end=dateValue(s.endAt);const colour=status==="Live"?"text-emerald-300 bg-emerald-900/40":status==="Scheduled"?"text-amber-300 bg-amber-900/40":"text-zinc-300 bg-zinc-700/60";return `<article class="bg-[#18181c] border border-white/10 rounded-xl p-4"><div class="flex flex-wrap justify-between gap-3"><div><div class="font-bold">${safe(s.model||"iPhone")}</div><div class="text-xs text-zinc-400 mt-1">${safe(s.spec||"")}</div><div class="text-sm mt-2"><span class="line-through text-zinc-500">${safe(s.normalPrice||"Regular price")}</span> <strong class="text-emerald-300">${money(s.specialPrice)}</strong></div><div class="text-xs text-amber-300 mt-1">${safe(s.label||"SPECIAL TODAY")}</div></div><span class="self-start rounded-full px-3 py-1 text-xs ${colour}">${status}</span></div><p class="text-xs text-zinc-500 mt-3">Starts: ${start?start.toLocaleString("en-ZA"):"Immediately"} · Ends: ${end?end.toLocaleString("en-ZA"):"Not set"}</p><div class="flex flex-wrap gap-2 mt-3"><button data-special-edit="${safe(s.id)}" class="bg-amber-400 text-black font-bold px-4 py-2 rounded-lg text-sm">Edit</button><button data-special-toggle="${safe(s.id)}" class="bg-white/10 px-4 py-2 rounded-lg text-sm">${s.active===false?"Enable":"Pause"}</button><button data-special-delete="${safe(s.id)}" class="bg-red-900/60 text-red-200 px-4 py-2 rounded-lg text-sm">Delete</button></div></article>`;}).join("");
+}
+function resetSpecialForm(){$("specialForm").reset();$("specialId").value="";$("specialLabel").value="SPECIAL TODAY";$("specialOrder").value="1";const now=new Date(),end=new Date(now.getTime()+24*60*60*1000);$("specialStart").value=toLocalInput(now);$("specialEnd").value=toLocalInput(end);$("specialFormTitle").textContent="Create a Homepage Special";$("saveSpecial").textContent="Publish Special";$("cancelSpecialEdit").classList.add("hidden");populateSpecialProducts("");}
+function editSpecial(id){const s=allSpecials.find(x=>x.id===id);if(!s)return;$("specialId").value=s.id;populateSpecialProducts(s.productId);$("specialPrice").value=Number(s.specialPrice||0);$("specialLabel").value=s.label||"SPECIAL TODAY";$("specialStart").value=toLocalInput(dateValue(s.startAt)||new Date());$("specialEnd").value=toLocalInput(dateValue(s.endAt)||new Date(Date.now()+86400000));$("specialOrder").value=Number(s.sortOrder||1);$("specialFormTitle").textContent="Edit Homepage Special";$("saveSpecial").textContent="Save Changes";$("cancelSpecialEdit").classList.remove("hidden");$("specialForm").scrollIntoView({behavior:"smooth",block:"start"});}
+$("specialForm").addEventListener("submit",async e=>{e.preventDefault();const product=allProducts.find(p=>p.id===$("specialProduct").value);if(!product){$("specialMessage").textContent="Please select an iPhone from your inventory.";return;}const price=Number($("specialPrice").value),normal=Number(String(product.price||"").replace(/[^0-9.]/g,""));const start=new Date($("specialStart").value),end=new Date($("specialEnd").value);if(!Number.isFinite(price)||price<=0){$("specialMessage").textContent="Enter a valid special price.";return;}if(normal&&price>=normal){$("specialMessage").textContent="The special price must be lower than the normal selling price ("+money(normal)+").";return;}if(!$("specialStart").value||!$("specialEnd").value||!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){$("specialMessage").textContent="Choose a valid start and end time. The end must be after the start.";return;}const id=$("specialId").value;const data={productId:product.id,model:product.model,spec:product.spec,cond:product.cond||"pre-owned",img:product.img||"",normalPrice:product.price||"",specialPrice:price,label:$("specialLabel").value.trim()||"SPECIAL TODAY",startAt:firebase.firestore.Timestamp.fromDate(start),endAt:firebase.firestore.Timestamp.fromDate(end),sortOrder:Number($("specialOrder").value)||0,active:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};try{$("saveSpecial").disabled=true;$("specialMessage").textContent="Publishing...";if(id)await db.collection("homepageSpecials").doc(id).update(data);else{data.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection("homepageSpecials").doc("special_"+product.id).set(data);}$("specialMessage").textContent="Special saved. The website will update automatically.";resetSpecialForm();}catch(err){$("specialMessage").textContent="Could not save special: "+err.message;}finally{$("saveSpecial").disabled=false;}});
+$("specialsList").addEventListener("click",async e=>{const edit=e.target.closest("[data-special-edit]"),toggle=e.target.closest("[data-special-toggle]"),del=e.target.closest("[data-special-delete]");if(edit){editSpecial(edit.dataset.specialEdit);return;}try{if(toggle){const s=allSpecials.find(x=>x.id===toggle.dataset.specialToggle);if(s)await db.collection("homepageSpecials").doc(s.id).update({active:s.active===false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}if(del&&confirm("Delete this homepage special?"))await db.collection("homepageSpecials").doc(del.dataset.specialDelete).delete();}catch(err){$("specialMessage").textContent="Could not update special: "+err.message;}});
+$("cancelSpecialEdit").addEventListener("click",resetSpecialForm);$("refreshSpecials").addEventListener("click",listenSpecials);
+$("specialProduct").addEventListener("change",()=>{const p=allProducts.find(x=>x.id===$("specialProduct").value);if(p&&p.price&&!$("specialPrice").value){$("specialPrice").placeholder="Regular price: "+p.price;}});
+resetSpecialForm();
 
 /* AUTHENTICATION */
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in...";try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);}catch(err){$("loginError").textContent=err.message;}});
