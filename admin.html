@@ -1,61 +1,707 @@
 
-rules_version = '2';
-
-service cloud.firestore {
-  match /databases/{database}/documents {
-
-    function signedIn() {
-      return request.auth != null;
-    }
-
-    function isAdmin() {
-      return signedIn()
-        && request.auth.token.email == "given.ngomane24@gmail.com"
-        && request.auth.token.email_verified == true;
-    }
-
-    // Customer accounts
-    match /users/{userId} {
-      allow read, create, update:
-        if signedIn() && request.auth.uid == userId;
-      allow delete: if false;
-    }
-
-    // Customer shopping carts
-    match /carts/{userId} {
-      allow read, create, update, delete:
-        if signedIn() && request.auth.uid == userId;
-    }
-
-    // Customer orders
-    match /orders/{orderId} {
-      allow create:
-        if signedIn()
-        && request.resource.data.userId == request.auth.uid;
-
-      allow read:
-        if isAdmin()
-        || (signedIn()
-            && resource.data.userId == request.auth.uid);
-
-      allow update:
-        if isAdmin()
-        && request.resource.data.diff(resource.data)
-             .affectedKeys()
-             .hasOnly(['status', 'paymentStatus']);
-
-      allow delete: if false;
-    }
-
-    // Geetech ZA inventory
-    match /products/{productId} {
-      allow read: if true;
-      allow create, update, delete: if isAdmin();
-    }
-
-    // Block all other collections
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Geetech ZA | Admin Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+body{background:#09090b;color:#fafafa;font-family:Arial,sans-serif}
+.panel{background:#111114;border:1px solid #29292e;border-radius:18px}
+.gold{color:#fbbf24}
+input,select,textarea{
+background:#18181c;border:1px solid #3f3f46;color:white;
+border-radius:10px;padding:11px;width:100%
 }
+button{cursor:pointer}
+textarea{min-height:90px}
+.navbtn{padding:11px 17px;border-radius:10px;background:#18181c;color:#ddd}
+.navbtn.active{background:#fbbf24;color:#09090b;font-weight:bold}
+</style>
+</head>
+
+<body class="min-h-screen">
+
+<header class="border-b border-white/10 bg-[#111114]">
+<div class="max-w-7xl mx-auto px-5 py-5 flex justify-between items-center">
+<div>
+<div class="text-amber-400 text-xs font-bold tracking-widest">GEETECH ZA</div>
+<h1 class="text-xl sm:text-2xl font-bold">Store Administration</h1>
+</div>
+<button id="logout" class="hidden bg-white/10 px-4 py-2 rounded-xl text-sm">Sign out</button>
+</div>
+</header>
+
+<main class="max-w-7xl mx-auto p-5">
+
+<!-- LOGIN -->
+<section id="login" class="max-w-md mx-auto mt-12 panel p-7">
+<h2 class="text-2xl font-bold">Admin Login</h2>
+<p class="text-zinc-400 text-sm mt-2 mb-6">Sign in using your authorised Geetech ZA admin account.</p>
+
+<form id="loginForm" class="space-y-4">
+<input id="email" type="email" placeholder="Admin email" required>
+<input id="password" type="password" placeholder="Password" required>
+<button class="w-full bg-amber-400 text-black font-bold py-3 rounded-xl">Sign in</button>
+</form>
+
+<div class="text-center text-zinc-500 text-xs my-4">OR</div>
+<button id="google" class="w-full bg-white text-black font-bold py-3 rounded-xl">Continue with Google</button>
+<p id="loginError" class="text-red-400 text-sm mt-4"></p>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="hidden space-y-6">
+
+<div class="flex flex-wrap justify-between items-center gap-3">
+<div>
+<h2 class="text-2xl font-bold">Dashboard Overview</h2>
+<p class="text-zinc-400 text-sm" id="welcome"></p>
+</div>
+<span class="text-xs text-emerald-400">● Connected to Firebase</span>
+</div>
+
+<!-- NAVIGATION -->
+<div class="flex flex-wrap gap-2">
+<button class="navbtn active" data-tab="overview">Overview & Orders</button>
+<button class="navbtn" data-tab="inventory">Inventory Management</button>
+</div>
+
+<!-- ORDERS SECTION -->
+<section id="overviewTab" class="space-y-6">
+
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+<div class="panel p-5">
+<p class="text-zinc-400 text-sm">Total orders</p>
+<p id="totalOrders" class="text-3xl font-bold mt-2">0</p>
+</div>
+<div class="panel p-5">
+<p class="text-zinc-400 text-sm">Awaiting EFT</p>
+<p id="pendingOrders" class="text-3xl font-bold text-amber-400 mt-2">0</p>
+</div>
+<div class="panel p-5">
+<p class="text-zinc-400 text-sm">Paid orders</p>
+<p id="paidOrders" class="text-3xl font-bold text-emerald-400 mt-2">0</p>
+</div>
+<div class="panel p-5">
+<p class="text-zinc-400 text-sm">Verified sales</p>
+<p id="sales" class="text-2xl font-bold gold mt-2">R0</p>
+</div>
+</div>
+
+<section class="panel p-5">
+<div class="flex flex-wrap justify-between gap-3 mb-5">
+<div>
+<h3 class="text-xl font-bold">Customer Orders</h3>
+<p class="text-zinc-400 text-xs mt-1">Manage orders and payment confirmation.</p>
+</div>
+<button id="refresh" class="bg-white/10 px-4 py-2 rounded-xl text-sm">Refresh</button>
+</div>
+<input id="search" placeholder="Search order number, customer or phone..." class="mb-4">
+<div id="orders" class="space-y-4">
+<p class="text-zinc-400">Loading orders...</p>
+</div>
+</section>
+</section>
+
+<!-- INVENTORY SECTION -->
+<section id="inventoryTab" class="hidden space-y-6">
+
+<div>
+<h2 class="text-2xl font-bold">iPhone Inventory</h2>
+<p class="text-zinc-400 text-sm mt-1">Add and manage brand-new and pre-owned iPhones.</p>
+</div>
+
+<!-- PRODUCT FORM -->
+<section class="panel p-5">
+<div class="flex justify-between items-center gap-3 mb-5">
+<div>
+<h3 id="formTitle" class="text-xl font-bold">Add New iPhone</h3>
+<p class="text-zinc-400 text-xs mt-1">Product details and pricing</p>
+</div>
+<span class="text-amber-400 text-sm">GEETECH STOCK</span>
+</div>
+
+<form id="productForm" class="space-y-4">
+
+<input type="hidden" id="productId">
+
+<div class="grid sm:grid-cols-2 gap-4">
+<label class="text-sm text-zinc-300">
+Product type
+<select id="cond" required class="mt-2">
+<option value="pre-owned">Pre-Owned</option>
+<option value="brand-new">Brand-New</option>
+</select>
+</label>
+
+<label class="text-sm text-zinc-300">
+iPhone model
+<input id="model" class="mt-2" placeholder="e.g. iPhone 13 Pro Max" required>
+</label>
+
+<label class="text-sm text-zinc-300">
+Storage / specifications
+<input id="spec" class="mt-2" placeholder="e.g. 256GB • Factory Unlocked" required>
+</label>
+
+<label class="text-sm text-zinc-300">
+Selling price (R)
+<input id="price" class="mt-2" type="number" min="0" step="1" placeholder="e.g. 6500">
+</label>
+
+<label class="text-sm text-zinc-300">
+Stock quantity
+<input id="stockQty" class="mt-2" type="number" min="0" step="1" value="1" required>
+</label>
+
+<label class="text-sm text-zinc-300">
+Battery health
+<input id="batteryHealth" class="mt-2" placeholder="e.g. 89% or Not applicable">
+</label>
+
+<label class="text-sm text-zinc-300">
+Product badge
+<input id="badge" class="mt-2" placeholder="e.g. Best Seller">
+</label>
+
+<label class="text-sm text-zinc-300">
+Price label
+<input id="label" class="mt-2" placeholder="e.g. Special Price">
+</label>
+</div>
+
+<label class="block text-sm text-zinc-300">
+Product photo URL
+<input id="img" class="mt-2" type="url" placeholder="https://geetech.online/iphone%2013.jpg">
+<span class="text-xs text-zinc-500">Use a full image URL hosted on your website or another image host.</span>
+</label>
+
+<label class="block text-sm text-zinc-300">
+Description
+<textarea id="desc" class="mt-2" placeholder="Describe this iPhone..."></textarea>
+</label>
+
+<label class="block text-sm text-zinc-300">
+Condition / repair notes
+<textarea id="conditionNotes" class="mt-2" placeholder="e.g. No repairs, Face ID working, minor scratches..."></textarea>
+</label>
+
+<label class="block text-sm text-zinc-300">
+Product features (one per line)
+<textarea id="points" class="mt-2" placeholder="Face ID tested&#10;Battery checked&#10;Charging cable included"></textarea>
+</label>
+
+<label class="block text-sm text-zinc-300">
+Yoco payment link (optional)
+<input id="yoco" class="mt-2" type="url" placeholder="https://pay.yoco.com/...">
+</label>
+
+<div class="grid sm:grid-cols-2 gap-4">
+<label class="text-sm text-zinc-300">
+Phone visual style
+<select id="shape" class="mt-2">
+<option value="single">Single Camera</option>
+<option value="diag">Diagonal Camera</option>
+<option value="pro">Pro Camera</option>
+<option value="pill">Pill Camera</option>
+<option value="bar1">Camera Bar 1</option>
+<option value="bar2">Camera Bar 2</option>
+</select>
+</label>
+
+<label class="text-sm text-zinc-300">
+Featured product
+<select id="featured" class="mt-2">
+<option value="false">No</option>
+<option value="true">Yes</option>
+</select>
+</label>
+</div>
+
+<label class="flex items-center gap-3 text-sm text-zinc-300">
+<input id="active" type="checkbox" checked style="width:18px;height:18px">
+Product is active and should be listed
+</label>
+
+<div class="flex flex-wrap gap-3">
+<button id="saveProduct" type="submit" class="flex-1 bg-amber-400 hover:bg-amber-300 text-black font-bold py-3 rounded-xl">
+Save iPhone
+</button>
+<button id="cancelEdit" type="button" class="hidden bg-white/10 px-5 py-3 rounded-xl">
+Cancel Edit
+</button>
+</div>
+</form>
+
+<p id="productMessage" class="text-sm mt-4"></p>
+</section>
+
+<!-- INVENTORY LIST -->
+<section class="panel p-5">
+<div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+<div>
+<h3 class="text-xl font-bold">Current Stock</h3>
+<p class="text-zinc-400 text-xs mt-1">Products saved in your Firestore inventory.</p>
+</div>
+<button id="refreshProducts" class="bg-white/10 px-4 py-2 rounded-xl text-sm">Refresh Stock</button>
+</div>
+
+<input id="productSearch" class="mb-4" placeholder="Search iPhone model or storage...">
+
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
+<div class="bg-[#18181c] rounded-xl p-4">
+<p class="text-xs text-zinc-400">Total products</p>
+<p id="productCount" class="text-2xl font-bold">0</p>
+</div>
+<div class="bg-[#18181c] rounded-xl p-4">
+<p class="text-xs text-zinc-400">Brand-new</p>
+<p id="newCount" class="text-2xl font-bold text-emerald-400">0</p>
+</div>
+<div class="bg-[#18181c] rounded-xl p-4">
+<p class="text-xs text-zinc-400">Pre-owned</p>
+<p id="usedCount" class="text-2xl font-bold gold">0</p>
+</div>
+</div>
+
+<div id="products" class="space-y-3">
+<p class="text-zinc-400">Loading inventory...</p>
+</div>
+</section>
+
+</section>
+
+<p id="dashboardMessage" class="text-sm text-zinc-400"></p>
+</section>
+</main>
+
+<script>
+(function(){
+
+const firebaseConfig = {
+apiKey: "AIzaSyCC74KNU0JtNoptZok_cL5uWnwBIf5OzKM",
+authDomain: "geetech-za.firebaseapp.com",
+projectId: "geetech-za",
+storageBucket: "geetech-za.firebasestorage.app",
+messagingSenderId: "695650756165",
+appId: "1:695650756165:web:3a49acb88baafec2d6652c",
+measurementId: "G-0X62SR22LX"
+};
+
+const ADMIN_EMAIL = "given.ngomane24@gmail.com";
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const $ = id => document.getElementById(id);
+
+let unsubscribeOrders = null;
+let unsubscribeProducts = null;
+let allOrders = [];
+let allProducts = [];
+
+function money(value){
+return "R" + Number(value || 0).toLocaleString("en-ZA");
+}
+
+function safe(value){
+return String(value ?? "").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[c]);
+}
+
+function dateText(timestamp){
+if(!timestamp || !timestamp.toDate) return "Date unavailable";
+return timestamp.toDate().toLocaleString("en-ZA");
+}
+
+function showLogin(message){
+$("login").classList.remove("hidden");
+$("dashboard").classList.add("hidden");
+$("logout").classList.add("hidden");
+$("loginError").textContent = message || "";
+}
+
+function showDashboard(user){
+$("login").classList.add("hidden");
+$("dashboard").classList.remove("hidden");
+$("logout").classList.remove("hidden");
+$("welcome").textContent = "Signed in as " + user.email;
+listenOrders();
+listenProducts();
+}
+
+function stopListening(){
+if(unsubscribeOrders){unsubscribeOrders();unsubscribeOrders=null;}
+if(unsubscribeProducts){unsubscribeProducts();unsubscribeProducts=null;}
+}
+
+/* NAVIGATION */
+document.querySelectorAll("[data-tab]").forEach(button=>{
+button.addEventListener("click",()=>{
+document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));
+button.classList.add("active");
+
+$("overviewTab").classList.toggle("hidden",button.dataset.tab!=="overview");
+$("inventoryTab").classList.toggle("hidden",button.dataset.tab!=="inventory");
+});
+});
+
+/* ORDERS */
+function listenOrders(){
+if(unsubscribeOrders) unsubscribeOrders();
+
+$("orders").innerHTML='<p class="text-zinc-400">Loading orders...</p>';
+
+unsubscribeOrders = db.collection("orders")
+.orderBy("createdAt","desc")
+.limit(100)
+.onSnapshot(snapshot=>{
+allOrders=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
+updateDashboard();
+},error=>{
+$("orders").innerHTML='<p class="text-red-400">Could not load orders: '+safe(error.message)+'</p>';
+});
+}
+
+function updateDashboard(){
+const total=allOrders.length;
+const pending=allOrders.filter(o=>o.status==="Awaiting EFT").length;
+const paid=allOrders.filter(o=>o.paymentStatus==="Paid"||o.status==="Paid");
+const revenue=paid.reduce((sum,o)=>sum+Number(o.total||0),0);
+
+$("totalOrders").textContent=total;
+$("pendingOrders").textContent=pending;
+$("paidOrders").textContent=paid.length;
+$("sales").textContent=money(revenue);
+
+renderOrders();
+}
+
+function renderOrders(){
+const term=$("search").value.toLowerCase().trim();
+
+const filtered=allOrders.filter(o=>{
+const text=[o.orderNumber,o.customerName,o.phone,o.email,o.status].join(" ").toLowerCase();
+return text.includes(term);
+});
+
+if(!filtered.length){
+$("orders").innerHTML='<p class="text-zinc-400 py-6">No matching orders found.</p>';
+return;
+}
+
+$("orders").innerHTML=filtered.map(o=>{
+const items=Array.isArray(o.items)?o.items:[];
+const itemHTML=items.map(item=>
+'<div class="flex justify-between gap-3 text-sm py-1">'+
+'<span>'+safe(item.qty)+' × '+safe(item.model)+
+'<span class="text-zinc-500"> '+safe(item.spec)+'</span></span>'+
+'<span>'+money(item.lineTotal)+'</span></div>'
+).join("");
+
+return `
+<article class="bg-[#18181c] border border-white/10 rounded-xl p-4">
+<div class="flex flex-wrap justify-between gap-3">
+<div>
+<p class="font-bold gold">${safe(o.orderNumber||o.id)}</p>
+<p class="text-xs text-zinc-400 mt-1">${safe(dateText(o.createdAt))}</p>
+</div>
+<strong class="text-xl">${money(o.total)}</strong>
+</div>
+
+<div class="border-t border-white/10 my-3 pt-3 space-y-1 text-sm">
+<p><b>Customer:</b> ${safe(o.customerName)}</p>
+<p><b>Email:</b> ${safe(o.email)}</p>
+<p><b>Phone:</b> ${safe(o.phone)}</p>
+<p><b>Fulfilment:</b> ${safe(o.fulfilment)}</p>
+<p><b>Address / branch:</b> ${safe(o.address||"Not supplied")}</p>
+<p><b>Notes:</b> ${safe(o.notes||"None")}</p>
+</div>
+
+<div class="border-t border-white/10 py-3">
+<p class="text-xs text-zinc-400 mb-2">ORDER ITEMS</p>
+${itemHTML}
+</div>
+
+<div class="grid sm:grid-cols-2 gap-3 border-t border-white/10 pt-3">
+<label class="text-xs text-zinc-400">Order status
+<select id="status-${safe(o.id)}" class="mt-1">
+${["Awaiting EFT","Paid","Processing","Dispatched","Collected","Cancelled"].map(s=>
+`<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}
+</select>
+</label>
+
+<label class="text-xs text-zinc-400">Payment status
+<select id="payment-${safe(o.id)}" class="mt-1">
+${["Awaiting verification","Paid","Rejected"].map(s=>
+`<option value="${s}" ${o.paymentStatus===s?"selected":""}>${s}</option>`).join("")}
+</select>
+</label>
+</div>
+
+<button data-save="${safe(o.id)}" class="w-full mt-3 bg-amber-400 hover:bg-amber-300 text-black font-bold py-3 rounded-xl">
+Save Order Updates
+</button>
+</article>`;
+}).join("");
+}
+
+async function saveOrder(id){
+const status=$("status-"+id).value;
+const paymentStatus=$("payment-"+id).value;
+
+try{
+await db.collection("orders").doc(id).update({status,paymentStatus});
+$("dashboardMessage").textContent="Order updated successfully.";
+}catch(error){
+$("dashboardMessage").textContent="Update failed: "+error.message;
+}
+}
+
+$("orders").addEventListener("click",e=>{
+const button=e.target.closest("[data-save]");
+if(button) saveOrder(button.dataset.save);
+});
+
+$("search").addEventListener("input",renderOrders);
+$("refresh").addEventListener("click",listenOrders);
+
+/* INVENTORY */
+function listenProducts(){
+if(unsubscribeProducts) unsubscribeProducts();
+
+$("products").innerHTML='<p class="text-zinc-400">Loading inventory...</p>';
+
+unsubscribeProducts=db.collection("products").onSnapshot(snapshot=>{
+allProducts=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
+renderProducts();
+},error=>{
+$("products").innerHTML='<p class="text-red-400">Inventory error: '+safe(error.message)+'</p>';
+});
+}
+
+function renderProducts(){
+const term=$("productSearch").value.toLowerCase().trim();
+
+const filtered=allProducts.filter(p=>
+(p.model||"").toLowerCase().includes(term)||
+(p.spec||"").toLowerCase().includes(term)
+).sort((a,b)=>(a.model||"").localeCompare(b.model||""));
+
+$("productCount").textContent=allProducts.length;
+$("newCount").textContent=allProducts.filter(p=>p.cond==="brand-new").length;
+$("usedCount").textContent=allProducts.filter(p=>p.cond==="pre-owned").length;
+
+if(!filtered.length){
+$("products").innerHTML='<p class="text-zinc-400 py-5">No inventory products found. Add your first iPhone above.</p>';
+return;
+}
+
+$("products").innerHTML=filtered.map(p=>`
+<article class="bg-[#18181c] border border-white/10 rounded-xl p-4">
+<div class="flex gap-3 items-start">
+${p.img?`<img src="${safe(p.img)}" class="w-20 h-24 object-cover rounded-lg bg-white" onerror="this.style.display='none'">`:""}
+<div class="flex-1 min-w-0">
+<div class="flex flex-wrap gap-2 items-center">
+<strong>${safe(p.model)}</strong>
+<span class="text-xs rounded-full px-2 py-1 ${p.cond==="brand-new"?"bg-emerald-900 text-emerald-300":"bg-amber-900 text-amber-300"}">
+${p.cond==="brand-new"?"Brand New":"Pre-Owned"}
+</span>
+${p.active===false?'<span class="text-xs text-red-400">Inactive</span>':''}
+</div>
+<p class="text-xs text-zinc-400 mt-1">${safe(p.spec)}</p>
+<p class="text-amber-400 font-bold mt-2">${p.price?safe(p.price):"No price set"}</p>
+<p class="text-xs text-zinc-400 mt-1">Stock: ${Number(p.stockQty||0)} · Battery: ${safe(p.batteryHealth||"Not specified")}</p>
+</div>
+</div>
+<div class="flex flex-wrap gap-2 mt-4">
+<button data-edit="${safe(p.id)}" class="bg-amber-400 text-black font-bold px-4 py-2 rounded-lg text-sm">Edit</button>
+<button data-delete="${safe(p.id)}" class="bg-red-900/60 text-red-200 px-4 py-2 rounded-lg text-sm">Delete</button>
+</div>
+</article>
+`).join("");
+}
+
+function resetProductForm(){
+$("productForm").reset();
+$("productId").value="";
+$("stockQty").value="1";
+$("active").checked=true;
+$("featured").value="false";
+$("formTitle").textContent="Add New iPhone";
+$("saveProduct").textContent="Save iPhone";
+$("cancelEdit").classList.add("hidden");
+}
+
+function editProduct(id){
+const p=allProducts.find(x=>x.id===id);
+if(!p)return;
+
+$("productId").value=p.id;
+$("cond").value=p.cond||"pre-owned";
+$("model").value=p.model||"";
+$("spec").value=p.spec||"";
+$("price").value=String(p.price||"").replace(/[^\d.]/g,"");
+$("stockQty").value=Number(p.stockQty||0);
+$("batteryHealth").value=p.batteryHealth||"";
+$("badge").value=p.badge||"";
+$("label").value=p.label||"";
+$("img").value=p.img||"";
+$("desc").value=p.desc||"";
+$("conditionNotes").value=p.conditionNotes||"";
+$("points").value=Array.isArray(p.points)?p.points.join("\n"):"";
+$("yoco").value=p.yoco||"";
+$("shape").value=p.shape||"single";
+$("featured").value=String(!!p.featured);
+$("active").checked=p.active!==false;
+
+$("formTitle").textContent="Edit iPhone";
+$("saveProduct").textContent="Update iPhone";
+$("cancelEdit").classList.remove("hidden");
+$("productMessage").textContent="Editing "+p.model;
+$("productForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+async function deleteProduct(id){
+const p=allProducts.find(x=>x.id===id);
+if(!p)return;
+
+if(!confirm("Delete "+p.model+" from your inventory? This cannot be undone."))return;
+
+try{
+await db.collection("products").doc(id).delete();
+$("productMessage").textContent="Product deleted successfully.";
+}catch(error){
+$("productMessage").textContent="Delete failed: "+error.message;
+}
+}
+
+$("products").addEventListener("click",e=>{
+const edit=e.target.closest("[data-edit]");
+const del=e.target.closest("[data-delete]");
+
+if(edit) editProduct(edit.dataset.edit);
+if(del) deleteProduct(del.dataset.delete);
+});
+
+$("productSearch").addEventListener("input",renderProducts);
+$("refreshProducts").addEventListener("click",listenProducts);
+$("cancelEdit").addEventListener("click",resetProductForm);
+
+$("productForm").addEventListener("submit",async e=>{
+e.preventDefault();
+
+const id=$("productId").value;
+const numericPrice=$("price").value.trim();
+
+const product={
+cond:$("cond").value,
+model:$("model").value.trim(),
+spec:$("spec").value.trim(),
+badge:$("badge").value.trim(),
+img:$("img").value.trim(),
+shape:$("shape").value,
+c:["#e6d3b3","#bfa57a"],
+desc:$("desc").value.trim(),
+points:$("points").value.split("\n").map(x=>x.trim()).filter(Boolean),
+price:numericPrice?money(Number(numericPrice)):"",
+label:$("label").value.trim()||"Price",
+yoco:$("yoco").value.trim(),
+featured:$("featured").value==="true",
+stockQty:Number($("stockQty").value),
+batteryHealth:$("batteryHealth").value.trim(),
+conditionNotes:$("conditionNotes").value.trim(),
+active:$("active").checked,
+updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+};
+
+if(!product.model||!product.spec){
+$("productMessage").textContent="Please enter the iPhone model and specifications.";
+return;
+}
+
+if(numericPrice && (!Number.isFinite(Number(numericPrice))||Number(numericPrice)<0)){
+$("productMessage").textContent="Please enter a valid price.";
+return;
+}
+
+try{
+$("saveProduct").disabled=true;
+$("saveProduct").textContent="Saving...";
+
+if(id){
+await db.collection("products").doc(id).update(product);
+$("productMessage").textContent="iPhone updated successfully!";
+}else{
+product.createdAt=firebase.firestore.FieldValue.serverTimestamp();
+await db.collection("products").add(product);
+$("productMessage").textContent="New iPhone added successfully!";
+}
+
+resetProductForm();
+}catch(error){
+$("productMessage").textContent="Could not save product: "+error.message;
+}finally{
+$("saveProduct").disabled=false;
+$("saveProduct").textContent=$("productId").value?"Update iPhone":"Save iPhone";
+}
+});
+
+/* AUTHENTICATION */
+$("loginForm").addEventListener("submit",async e=>{
+e.preventDefault();
+$("loginError").textContent="Signing in...";
+
+try{
+await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);
+}catch(error){
+$("loginError").textContent=error.message;
+}
+});
+
+$("google").addEventListener("click",async()=>{
+try{
+const provider=new firebase.auth.GoogleAuthProvider();
+await auth.signInWithPopup(provider);
+}catch(error){
+$("loginError").textContent=error.message;
+}
+});
+
+$("logout").addEventListener("click",()=>{
+stopListening();
+auth.signOut();
+});
+
+auth.onAuthStateChanged(async user=>{
+stopListening();
+
+if(!user){
+showLogin("");
+return;
+}
+
+await user.reload();
+const refreshedUser=auth.currentUser;
+
+if(!refreshedUser||
+refreshedUser.email!==ADMIN_EMAIL||
+!refreshedUser.emailVerified){
+await auth.signOut();
+showLogin("Access denied. Sign in with the verified Geetech ZA admin account.");
+return;
+}
+
+showDashboard(refreshedUser);
+});
+
+})();
+</script>
+</body>
+</html>
