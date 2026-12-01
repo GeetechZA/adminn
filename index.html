@@ -65,7 +65,7 @@ button{cursor:pointer}textarea{min-height:90px}
  </section>
 
  <section id="inventoryTab" class="hidden space-y-6">
-  <div><h2 class="text-2xl font-bold">iPhone Inventory</h2><p class="text-zinc-400 text-sm mt-1">Add and manage brand-new and pre-owned iPhones.</p></div>
+  <div><h2 class="text-2xl font-bold">Product Inventory</h2><p class="text-zinc-400 text-sm mt-1">Manage iPhones, AirPods, smartwatches, speakers, chargers, power banks, accessories and gaming products.</p></div>
 
   <section class="panel p-5 border border-amber-400/30">
    <h3 class="text-lg font-bold gold">Import Existing Website Catalogue</h3>
@@ -75,12 +75,12 @@ button{cursor:pointer}textarea{min-height:90px}
   </section>
 
   <section class="panel p-5">
-   <div class="flex justify-between items-center gap-3 mb-5"><div><h3 id="formTitle" class="text-xl font-bold">Add New iPhone</h3><p class="text-zinc-400 text-xs mt-1">Product details and pricing</p></div><span class="text-amber-400 text-sm">GEETECH STOCK</span></div>
+   <div class="flex justify-between items-center gap-3 mb-5"><div><h3 id="formTitle" class="text-xl font-bold">Add New Product</h3><p class="text-zinc-400 text-xs mt-1">Product details and pricing</p></div><span class="text-amber-400 text-sm">GEETECH STOCK</span></div>
    <form id="productForm" class="space-y-4">
     <input type="hidden" id="productId">
     <div class="grid sm:grid-cols-2 gap-4">
+     <label class="text-sm text-amber-300 font-semibold">Choose product category<select id="category" required class="mt-2"><option value="iphones">iPhones</option><option value="airpods">AirPods &amp; Earbuds</option><option value="smartwatches">Smartwatches</option><option value="speakers">Speakers</option><option value="chargers">Chargers &amp; Cables</option><option value="power-banks">Power Banks</option><option value="accessories">Accessories</option><option value="gaming">Gaming</option></select></label>
      <label class="text-sm text-zinc-300">Product type<select id="cond" required class="mt-2"><option value="pre-owned">Pre-Owned</option><option value="brand-new">Brand-New</option></select></label>
-     <label class="text-sm text-zinc-300">Shop category<select id="category" required class="mt-2"><option value="iphones">iPhones</option><option value="airpods">AirPods &amp; Earbuds</option><option value="smartwatches">Smartwatches</option><option value="speakers">Speakers</option><option value="chargers">Chargers &amp; Cables</option><option value="power-banks">Power Banks</option><option value="accessories">Accessories</option><option value="gaming">Gaming</option></select></label>
      <label class="text-sm text-zinc-300">Product name<input id="model" class="mt-2" placeholder="e.g. iPhone 13 Pro Max or AirPods Pro 2" required></label>
      <label class="text-sm text-zinc-300">Storage / specifications<input id="spec" class="mt-2" placeholder="e.g. 256GB • Factory Unlocked or USB-C • White" required></label>
      <label class="text-sm text-zinc-300">Selling price (R)<input id="price" class="mt-2" type="number" min="0" step="1" placeholder="e.g. 6500"></label>
@@ -99,14 +99,14 @@ button{cursor:pointer}textarea{min-height:90px}
      <label class="text-sm text-zinc-300">Featured product<select id="featured" class="mt-2"><option value="false">No</option><option value="true">Yes</option></select></label>
     </div>
     <label class="flex items-center gap-3 text-sm text-zinc-300"><input id="active" type="checkbox" checked style="width:18px;height:18px">Product is active and should be listed</label>
-    <div class="flex flex-wrap gap-3"><button id="saveProduct" type="submit" class="flex-1 bg-amber-400 hover:bg-amber-300 text-black font-bold py-3 rounded-xl">Save iPhone</button><button id="cancelEdit" type="button" class="hidden bg-white/10 px-5 py-3 rounded-xl">Cancel Edit</button></div>
+    <div class="flex flex-wrap gap-3"><button id="saveProduct" type="submit" class="flex-1 bg-amber-400 hover:bg-amber-300 text-black font-bold py-3 rounded-xl">Save Product</button><button id="cancelEdit" type="button" class="hidden bg-white/10 px-5 py-3 rounded-xl">Cancel Edit</button></div>
    </form>
    <p id="productMessage" class="text-sm mt-4"></p>
   </section>
 
   <section class="panel p-5">
    <div class="flex flex-wrap justify-between items-center gap-3 mb-5"><div><h3 class="text-xl font-bold">Current Stock</h3><p class="text-zinc-400 text-xs mt-1">Products saved in your Firestore inventory.</p></div><button id="refreshProducts" class="bg-white/10 px-4 py-2 rounded-xl text-sm">Refresh Stock</button></div>
-   <input id="productSearch" class="mb-4" placeholder="Search iPhone model or storage...">
+   <input id="productSearch" class="mb-4" placeholder="Search product name, category or specifications...">
    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
     <div class="bg-[#18181c] rounded-xl p-4"><p class="text-xs text-zinc-400">Total products</p><p id="productCount" class="text-2xl font-bold">0</p></div>
     <div class="bg-[#18181c] rounded-xl p-4"><p class="text-xs text-zinc-400">Brand-new</p><p id="newCount" class="text-2xl font-bold text-emerald-400">0</p></div>
@@ -347,12 +347,12 @@ $("productForm").addEventListener("submit",async e=>{
   featured:$("featured").value==="true",stockQty:Number($("stockQty").value),batteryHealth:$("batteryHealth").value.trim(),
   conditionNotes:$("conditionNotes").value.trim(),active:$("active").checked,updatedAt:firebase.firestore.FieldValue.serverTimestamp()
  };
- if(!product.model||!product.spec){$("productMessage").textContent="Please enter the iPhone model and specifications.";return;}
+ if(!product.model||!product.spec){$("productMessage").textContent="Please enter the product name and specifications.";return;}
  if(numericPrice&&(!Number.isFinite(Number(numericPrice))||Number(numericPrice)<0)){$("productMessage").textContent="Please enter a valid price.";return;}
  try{
   $("saveProduct").disabled=true;$("saveProduct").textContent="Saving...";
-  if(id){await db.collection("products").doc(id).update(product);$("productMessage").textContent="iPhone updated successfully!";}
-  else{product.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection("products").add(product);$("productMessage").textContent="New iPhone added successfully!";}
+  if(id){await db.collection("products").doc(id).update(product);$("productMessage").textContent="Product updated successfully!";}
+  else{product.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection("products").add(product);$("productMessage").textContent="New product added successfully!";}
   resetProductForm();
  }catch(e){$("productMessage").textContent="Could not save product: "+e.message;}
  finally{$("saveProduct").disabled=false;$("saveProduct").textContent=$("productId").value?"Update Product":"Save Product";}
