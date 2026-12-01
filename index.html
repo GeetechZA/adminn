@@ -80,16 +80,17 @@ button{cursor:pointer}textarea{min-height:90px}
     <input type="hidden" id="productId">
     <div class="grid sm:grid-cols-2 gap-4">
      <label class="text-sm text-zinc-300">Product type<select id="cond" required class="mt-2"><option value="pre-owned">Pre-Owned</option><option value="brand-new">Brand-New</option></select></label>
-     <label class="text-sm text-zinc-300">iPhone model<input id="model" class="mt-2" placeholder="e.g. iPhone 13 Pro Max" required></label>
-     <label class="text-sm text-zinc-300">Storage / specifications<input id="spec" class="mt-2" placeholder="e.g. 256GB • Factory Unlocked" required></label>
+     <label class="text-sm text-zinc-300">Shop category<select id="category" required class="mt-2"><option value="iphones">iPhones</option><option value="airpods">AirPods &amp; Earbuds</option><option value="smartwatches">Smartwatches</option><option value="speakers">Speakers</option><option value="chargers">Chargers &amp; Cables</option><option value="power-banks">Power Banks</option><option value="accessories">Accessories</option><option value="gaming">Gaming</option></select></label>
+     <label class="text-sm text-zinc-300">Product name<input id="model" class="mt-2" placeholder="e.g. iPhone 13 Pro Max or AirPods Pro 2" required></label>
+     <label class="text-sm text-zinc-300">Storage / specifications<input id="spec" class="mt-2" placeholder="e.g. 256GB • Factory Unlocked or USB-C • White" required></label>
      <label class="text-sm text-zinc-300">Selling price (R)<input id="price" class="mt-2" type="number" min="0" step="1" placeholder="e.g. 6500"></label>
      <label class="text-sm text-zinc-300">Stock quantity<input id="stockQty" class="mt-2" type="number" min="0" step="1" value="1" required></label>
      <label class="text-sm text-zinc-300">Battery health<input id="batteryHealth" class="mt-2" placeholder="e.g. 89% or Not applicable"></label>
      <label class="text-sm text-zinc-300">Product badge<input id="badge" class="mt-2" placeholder="e.g. Best Seller"></label>
      <label class="text-sm text-zinc-300">Price label<input id="label" class="mt-2" placeholder="e.g. Special Price"></label>
     </div>
-    <label class="block text-sm text-zinc-300">Product photo URL<input id="img" class="mt-2" type="url" placeholder="https://geetech.online/iphone%2013.jpg"><span class="text-xs text-zinc-500">Use a full image URL hosted on your website or another image host.</span></label>
-    <label class="block text-sm text-zinc-300">Description<textarea id="desc" class="mt-2" placeholder="Describe this iPhone..."></textarea></label>
+    <label class="block text-sm text-zinc-300">Product photo URL<input id="img" class="mt-2" type="url" placeholder="https://geetech.online/iphone%2013.jpg"><span class="text-xs text-zinc-500">Use a full image URL hosted on your website or another image host. Upload gadget photos to your GitHub Pages repository and paste the image URL here.</span></label>
+    <label class="block text-sm text-zinc-300">Description<textarea id="desc" class="mt-2" placeholder="Describe this product..."></textarea></label>
     <label class="block text-sm text-zinc-300">Condition / repair notes<textarea id="conditionNotes" class="mt-2" placeholder="e.g. No repairs, Face ID working, minor scratches..."></textarea></label>
     <label class="block text-sm text-zinc-300">Product features (one per line)<textarea id="points" class="mt-2" placeholder="Face ID tested&#10;Battery checked&#10;Charging cable included"></textarea></label>
     <label class="block text-sm text-zinc-300">Yoco payment link (optional)<input id="yoco" class="mt-2" type="url" placeholder="https://pay.yoco.com/..."></label>
@@ -306,27 +307,27 @@ function renderProducts(){
  const term=$("productSearch").value.toLowerCase().trim();
  const filtered=allProducts.filter(p=>(p.model||"").toLowerCase().includes(term)||(p.spec||"").toLowerCase().includes(term)).sort((a,b)=>(a.model||"").localeCompare(b.model||""));
  $("productCount").textContent=allProducts.length;$("newCount").textContent=allProducts.filter(p=>p.cond==="brand-new").length;$("usedCount").textContent=allProducts.filter(p=>p.cond==="pre-owned").length;
- if(!filtered.length){$("products").innerHTML='<p class="text-zinc-400 py-5">No inventory products found. Add or import your iPhones above.</p>';return;}
+ if(!filtered.length){$("products").innerHTML='<p class="text-zinc-400 py-5">No inventory products found. Add a product above or import your existing iPhone catalogue.</p>';return;}
  $("products").innerHTML=filtered.map(p=>`<article class="bg-[#18181c] border border-white/10 rounded-xl p-4">
   <div class="flex gap-3 items-start">${p.img?`<img src="${safe(p.img)}" class="w-20 h-24 object-cover rounded-lg bg-white" onerror="this.style.display='none'">`:""}
-   <div class="flex-1 min-w-0"><div class="flex flex-wrap gap-2 items-center"><strong>${safe(p.model)}</strong><span class="text-xs rounded-full px-2 py-1 ${p.cond==="brand-new"?"bg-emerald-900 text-emerald-300":"bg-amber-900 text-amber-300"}">${p.cond==="brand-new"?"Brand New":"Pre-Owned"}</span>${p.active===false?'<span class="text-xs text-red-400">Inactive</span>':""}</div>
+   <div class="flex-1 min-w-0"><div class="flex flex-wrap gap-2 items-center"><strong>${safe(p.model)}</strong><span class="text-xs rounded-full px-2 py-1 bg-sky-900 text-sky-200">${safe((p.category||"iphones").replace(/-/g," "))}</span><span class="text-xs rounded-full px-2 py-1 ${p.cond==="brand-new"?"bg-emerald-900 text-emerald-300":"bg-amber-900 text-amber-300"}">${p.cond==="brand-new"?"Brand New":"Pre-Owned"}</span>${p.active===false?'<span class="text-xs text-red-400">Inactive</span>':""}</div>
     <p class="text-xs text-zinc-400 mt-1">${safe(p.spec)}</p><p class="text-amber-400 font-bold mt-2">${p.price?safe(p.price):"No price set"}</p><p class="text-xs text-zinc-400 mt-1">Stock: ${Number(p.stockQty||0)} · Battery: ${safe(p.batteryHealth||"Not specified")}</p>
    </div>
   </div><div class="flex flex-wrap gap-2 mt-4"><button data-edit="${safe(p.id)}" class="bg-amber-400 text-black font-bold px-4 py-2 rounded-lg text-sm">Edit</button><button data-delete="${safe(p.id)}" class="bg-red-900/60 text-red-200 px-4 py-2 rounded-lg text-sm">Delete</button></div>
  </article>`).join("");
 }
 function resetProductForm(){
- $("productForm").reset();$("productId").value="";$("stockQty").value="1";$("active").checked=true;$("featured").value="false";
- $("formTitle").textContent="Add New iPhone";$("saveProduct").textContent="Save iPhone";$("cancelEdit").classList.add("hidden");
+ $("productForm").reset();$("productId").value="";$("category").value="iphones";$("stockQty").value="1";$("active").checked=true;$("featured").value="false";
+ $("formTitle").textContent="Add New Product";$("saveProduct").textContent="Save Product";$("cancelEdit").classList.add("hidden");
 }
 function editProduct(id){
  const p=allProducts.find(x=>x.id===id);if(!p)return;
- $("productId").value=p.id;$("cond").value=p.cond||"pre-owned";$("model").value=p.model||"";$("spec").value=p.spec||"";
+ $("productId").value=p.id;$("category").value=p.category||"iphones";$("cond").value=p.cond||"pre-owned";$("model").value=p.model||"";$("spec").value=p.spec||"";
  $("price").value=String(p.price||"").replace(/[^\d.]/g,"");$("stockQty").value=Number(p.stockQty||0);$("batteryHealth").value=p.batteryHealth||"";
  $("badge").value=p.badge||"";$("label").value=p.label||"";$("img").value=p.img||"";$("desc").value=p.desc||"";
  $("conditionNotes").value=p.conditionNotes||"";$("points").value=Array.isArray(p.points)?p.points.join("\n"):"";$("yoco").value=p.yoco||"";
  $("shape").value=p.shape||"single";$("featured").value=String(!!p.featured);$("active").checked=p.active!==false;
- $("formTitle").textContent="Edit iPhone";$("saveProduct").textContent="Update iPhone";$("cancelEdit").classList.remove("hidden");
+ $("formTitle").textContent="Edit Product";$("saveProduct").textContent="Update Product";$("cancelEdit").classList.remove("hidden");
  $("productMessage").textContent="Editing "+p.model;$("productForm").scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function deleteProduct(id){
@@ -339,7 +340,7 @@ $("productSearch").addEventListener("input",renderProducts);$("refreshProducts")
 $("productForm").addEventListener("submit",async e=>{
  e.preventDefault();const id=$("productId").value,numericPrice=$("price").value.trim();
  const product={
-  cond:$("cond").value,model:$("model").value.trim(),spec:$("spec").value.trim(),badge:$("badge").value.trim(),
+  category:$("category").value,cond:$("cond").value,model:$("model").value.trim(),spec:$("spec").value.trim(),badge:$("badge").value.trim(),
   img:$("img").value.trim(),shape:$("shape").value,c:["#e6d3b3","#bfa57a"],desc:$("desc").value.trim(),
   points:$("points").value.split("\n").map(x=>x.trim()).filter(Boolean),
   price:numericPrice?money(Number(numericPrice)):"",label:$("label").value.trim()||"Price",yoco:$("yoco").value.trim(),
@@ -354,7 +355,7 @@ $("productForm").addEventListener("submit",async e=>{
   else{product.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection("products").add(product);$("productMessage").textContent="New iPhone added successfully!";}
   resetProductForm();
  }catch(e){$("productMessage").textContent="Could not save product: "+e.message;}
- finally{$("saveProduct").disabled=false;$("saveProduct").textContent=$("productId").value?"Update iPhone":"Save iPhone";}
+ finally{$("saveProduct").disabled=false;$("saveProduct").textContent=$("productId").value?"Update Product":"Save Product";}
 });
 
 /* HOMEPAGE SPECIALS */
