@@ -164,6 +164,16 @@ let unsubscribeOrders=null,unsubscribeProducts=null,unsubscribeSpecials=null,all
 function money(v){return "R"+Number(v||0).toLocaleString("en-ZA");}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function dateText(t){return t&&t.toDate?t.toDate().toLocaleString("en-ZA"):"Date unavailable";}
+function receiptDate(t){try{return t&&t.toDate?t.toDate().toLocaleString("en-ZA"):new Date().toLocaleString("en-ZA");}catch(e){return "Date unavailable";}}
+function printReceipt(o){
+ if(!o||o.paymentStatus!=="Paid"){alert("A receipt is available only after payment has been confirmed.");return;}
+ const w=window.open("","_blank","width=850,height=700");
+ if(!w){alert("Please allow pop-ups for Geetech ZA to print the receipt.");return;}
+ const rows=(Array.isArray(o.items)?o.items:[]).map(i=>`<tr><td>${safe(i.model)}<small>${safe(i.spec||"")}</small></td><td>${safe(i.qty||1)}</td><td>${money(i.unitPrice||0)}</td><td>${money(i.lineTotal!=null?i.lineTotal:Number(i.unitPrice||0)*Number(i.qty||1))}</td></tr>`).join("");
+ w.onload=function(){w.print();};
+ w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Geetech ZA Receipt ${safe(o.orderNumber||o.id)}</title><style>body{font-family:Arial,sans-serif;color:#171717;margin:0;padding:36px}.receipt{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #d99a18;padding-bottom:18px}.brand{font-size:25px;font-weight:800;letter-spacing:1px}.muted{color:#666;font-size:12px;line-height:1.6}.paid{color:#087443;border:1px solid #087443;padding:7px 12px;border-radius:20px;font-weight:bold;font-size:12px}.heading{margin:28px 0 8px;font-size:24px}.details{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}.detail{background:#f5f5f5;padding:13px;border-radius:8px;font-size:13px;line-height:1.7}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #ddd;font-size:13px}th{background:#f4f4f4}td small{display:block;color:#777;margin-top:4px}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:22px}.foot{border-top:1px solid #ddd;margin-top:38px;padding-top:16px;text-align:center;color:#666;font-size:12px}@media print{body{padding:0}.receipt{max-width:none}}</style></head><body><main class="receipt"><header class="top"><div><div class="brand">GEETECH ZA</div><div class="muted">2 Constance Avenue, Homelake, Randfontein, 1759<br>WhatsApp: 076 453 3222 · Email: geetechza@gmail.com</div></div><span class="paid">PAYMENT RECEIVED · PAID</span></header><h1 class="heading">PAYMENT RECEIPT</h1><div class="muted">Receipt / Order No: <b>${safe(o.orderNumber||o.id)}</b></div><section class="details"><div class="detail"><b>RECEIVED FROM</b><br>${safe(o.customerName||"Customer")}<br>${safe(o.email||"")}<br>${safe(o.phone||"")}</div><div class="detail"><b>ORDER DETAILS</b><br>Order date: ${safe(receiptDate(o.createdAt))}<br>Payment method: ${safe(o.paymentMethod||"EFT")}<br>Fulfilment: ${safe(o.fulfilment||"Not specified")}<br>Address / branch: ${safe(o.address||"Not supplied")}</div></section><table><thead><tr><th>DESCRIPTION</th><th>QTY</th><th>UNIT PRICE</th><th>AMOUNT</th></tr></thead><tbody>${rows}</tbody></table><div class="total">TOTAL PAID: ${money(o.total)}</div><div class="foot"><b>Thank you for shopping with Geetech ZA!</b><br>This receipt confirms that payment for the above order has been marked as received by Geetech ZA.<br>Geetech ZA · Customer Payment Receipt</div></main></body></html>`);
+ w.document.close();
+}
 function showLogin(m){$("login").classList.remove("hidden");$("dashboard").classList.add("hidden");$("logout").classList.add("hidden");$("loginError").textContent=m||"";}
 function showDashboard(u){$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");$("welcome").textContent="Signed in as "+u.email;listenOrders();listenProducts();listenSpecials();}
 function stopListening(){if(unsubscribeOrders){unsubscribeOrders();unsubscribeOrders=null;}if(unsubscribeProducts){unsubscribeProducts();unsubscribeProducts=null;}if(unsubscribeSpecials){unsubscribeSpecials();unsubscribeSpecials=null;}}
@@ -203,7 +213,7 @@ function renderOrders(){
    <div class="grid sm:grid-cols-2 gap-3 border-t border-white/10 pt-3">
     <label class="text-xs text-zinc-400">Order status<select id="status-${safe(o.id)}" class="mt-1">${["Awaiting EFT","Paid","Processing","Dispatched","Collected","Cancelled"].map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></label>
     <label class="text-xs text-zinc-400">Payment status<select id="payment-${safe(o.id)}" class="mt-1">${["Awaiting verification","Paid","Rejected"].map(s=>`<option value="${s}" ${o.paymentStatus===s?"selected":""}>${s}</option>`).join("")}</select></label>
-   </div><button data-save="${safe(o.id)}" class="w-full mt-3 bg-amber-400 hover:bg-amber-300 text-black font-bold py-3 rounded-xl">Save Order Updates</button>
+   </div><button data-save="${safe(o.id)}" class="w-full mt-3 bg-amber-400 hover:bg-amber-300 text-black font-bold py-3 rounded-xl">Save Order Updates</button>${o.paymentStatus==="Paid"?`<button data-receipt="${safe(o.id)}" class="w-full mt-2 bg-emerald-700 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl">Print / Download Paid Receipt</button>`:""}
   </article>`;
  }).join("");
 }
@@ -211,7 +221,7 @@ async function saveOrder(id){
  try{await db.collection("orders").doc(id).update({status:$("status-"+id).value,paymentStatus:$("payment-"+id).value});$("dashboardMessage").textContent="Order updated successfully.";}
  catch(e){$("dashboardMessage").textContent="Update failed: "+e.message;}
 }
-$("orders").addEventListener("click",e=>{const b=e.target.closest("[data-save]");if(b)saveOrder(b.dataset.save);});
+$("orders").addEventListener("click",e=>{const b=e.target.closest("[data-save]"),r=e.target.closest("[data-receipt]");if(b)saveOrder(b.dataset.save);if(r){const order=allOrders.find(o=>o.id===r.dataset.receipt);printReceipt(order);}});
 $("search").addEventListener("input",renderOrders);
 $("refresh").addEventListener("click",listenOrders);
 
