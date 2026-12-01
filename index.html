@@ -65,7 +65,7 @@ button{cursor:pointer}textarea{min-height:90px}
  </section>
 
  <section id="inventoryTab" class="hidden space-y-6">
-  <div><h2 class="text-2xl font-bold">Product Inventory</h2><p class="text-zinc-400 text-sm mt-1">Manage iPhones, AirPods, smartwatches, speakers, chargers, power banks, accessories and gaming products.</p></div>
+  <div><h2 class="text-2xl font-bold">Product Inventory</h2><p class="text-zinc-400 text-sm mt-1">Add and manage iPhones, gadgets and accessories across your Geetech store.</p></div>
 
   <section class="panel p-5 border border-amber-400/30">
    <h3 class="text-lg font-bold gold">Import Existing Website Catalogue</h3>
@@ -79,8 +79,8 @@ button{cursor:pointer}textarea{min-height:90px}
    <form id="productForm" class="space-y-4">
     <input type="hidden" id="productId">
     <div class="grid sm:grid-cols-2 gap-4">
-     <label class="text-sm text-amber-300 font-semibold">Choose product category<select id="category" required class="mt-2"><option value="iphones">iPhones</option><option value="airpods">AirPods &amp; Earbuds</option><option value="smartwatches">Smartwatches</option><option value="speakers">Speakers</option><option value="chargers">Chargers &amp; Cables</option><option value="power-banks">Power Banks</option><option value="accessories">Accessories</option><option value="gaming">Gaming</option></select></label>
      <label class="text-sm text-zinc-300">Product type<select id="cond" required class="mt-2"><option value="pre-owned">Pre-Owned</option><option value="brand-new">Brand-New</option></select></label>
+     <label class="text-sm text-zinc-300">Shop category<select id="category" required class="mt-2"><option value="iphones">iPhones</option><option value="airpods">AirPods &amp; Earbuds</option><option value="smartwatches">Smartwatches</option><option value="speakers">Speakers</option><option value="chargers">Chargers &amp; Cables</option><option value="power-banks">Power Banks</option><option value="accessories">Accessories</option><option value="gaming">Gaming</option></select></label>
      <label class="text-sm text-zinc-300">Product name<input id="model" class="mt-2" placeholder="e.g. iPhone 13 Pro Max or AirPods Pro 2" required></label>
      <label class="text-sm text-zinc-300">Storage / specifications<input id="spec" class="mt-2" placeholder="e.g. 256GB • Factory Unlocked or USB-C • White" required></label>
      <label class="text-sm text-zinc-300">Selling price (R)<input id="price" class="mt-2" type="number" min="0" step="1" placeholder="e.g. 6500"></label>
@@ -89,8 +89,10 @@ button{cursor:pointer}textarea{min-height:90px}
      <label class="text-sm text-zinc-300">Product badge<input id="badge" class="mt-2" placeholder="e.g. Best Seller"></label>
      <label class="text-sm text-zinc-300">Price label<input id="label" class="mt-2" placeholder="e.g. Special Price"></label>
     </div>
-    <label class="block text-sm text-zinc-300">Product photo URL<input id="img" class="mt-2" type="url" placeholder="https://geetech.online/iphone%2013.jpg"><span class="text-xs text-zinc-500">Use a full image URL hosted on your website or another image host. Upload gadget photos to your GitHub Pages repository and paste the image URL here.</span></label>
+    <label class="block text-sm text-zinc-300">Main product photo URL<input id="img" class="mt-2" type="url" placeholder="https://geetech.online/iphone%2013.jpg"><span class="text-xs text-zinc-500">Use a full image URL hosted on your website or another image host. Upload photos to your GitHub Pages repository and paste the image URL here.</span></label>
+    <label class="block text-sm text-zinc-300">Additional product photo URLs (one per line)<textarea id="images" class="mt-2" rows="4" placeholder="https://geetech.online/iphone-13-back.jpg&#10;https://geetech.online/iphone-13-side.jpg&#10;https://geetech.online/iphone-13-box.jpg"></textarea><span class="text-xs text-zinc-500">Add up to 7 extra photos. Customers can tap the thumbnails to view each image.</span></label>
     <label class="block text-sm text-zinc-300">Description<textarea id="desc" class="mt-2" placeholder="Describe this product..."></textarea></label>
+    <label class="block text-sm text-zinc-300">Detailed specifications (one per line)<textarea id="detailSpecs" class="mt-2" rows="4" placeholder="128GB storage&#10;6.1-inch Super Retina display&#10;Face ID&#10;5G connectivity"></textarea></label>
     <label class="block text-sm text-zinc-300">Condition / repair notes<textarea id="conditionNotes" class="mt-2" placeholder="e.g. No repairs, Face ID working, minor scratches..."></textarea></label>
     <label class="block text-sm text-zinc-300">Product features (one per line)<textarea id="points" class="mt-2" placeholder="Face ID tested&#10;Battery checked&#10;Charging cable included"></textarea></label>
     <label class="block text-sm text-zinc-300">Yoco payment link (optional)<input id="yoco" class="mt-2" type="url" placeholder="https://pay.yoco.com/..."></label>
@@ -106,7 +108,7 @@ button{cursor:pointer}textarea{min-height:90px}
 
   <section class="panel p-5">
    <div class="flex flex-wrap justify-between items-center gap-3 mb-5"><div><h3 class="text-xl font-bold">Current Stock</h3><p class="text-zinc-400 text-xs mt-1">Products saved in your Firestore inventory.</p></div><button id="refreshProducts" class="bg-white/10 px-4 py-2 rounded-xl text-sm">Refresh Stock</button></div>
-   <input id="productSearch" class="mb-4" placeholder="Search product name, category or specifications...">
+   <input id="productSearch" class="mb-4" placeholder="Search iPhone model or storage...">
    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
     <div class="bg-[#18181c] rounded-xl p-4"><p class="text-xs text-zinc-400">Total products</p><p id="productCount" class="text-2xl font-bold">0</p></div>
     <div class="bg-[#18181c] rounded-xl p-4"><p class="text-xs text-zinc-400">Brand-new</p><p id="newCount" class="text-2xl font-bold text-emerald-400">0</p></div>
@@ -311,7 +313,7 @@ function renderProducts(){
  $("products").innerHTML=filtered.map(p=>`<article class="bg-[#18181c] border border-white/10 rounded-xl p-4">
   <div class="flex gap-3 items-start">${p.img?`<img src="${safe(p.img)}" class="w-20 h-24 object-cover rounded-lg bg-white" onerror="this.style.display='none'">`:""}
    <div class="flex-1 min-w-0"><div class="flex flex-wrap gap-2 items-center"><strong>${safe(p.model)}</strong><span class="text-xs rounded-full px-2 py-1 bg-sky-900 text-sky-200">${safe((p.category||"iphones").replace(/-/g," "))}</span><span class="text-xs rounded-full px-2 py-1 ${p.cond==="brand-new"?"bg-emerald-900 text-emerald-300":"bg-amber-900 text-amber-300"}">${p.cond==="brand-new"?"Brand New":"Pre-Owned"}</span>${p.active===false?'<span class="text-xs text-red-400">Inactive</span>':""}</div>
-    <p class="text-xs text-zinc-400 mt-1">${safe(p.spec)}</p><p class="text-amber-400 font-bold mt-2">${p.price?safe(p.price):"No price set"}</p><p class="text-xs text-zinc-400 mt-1">Stock: ${Number(p.stockQty||0)} · Battery: ${safe(p.batteryHealth||"Not specified")}</p>
+    <p class="text-xs text-zinc-400 mt-1">${safe(p.spec)}</p><p class="text-amber-400 font-bold mt-2">${p.price?safe(p.price):"No price set"}</p><p class="text-xs text-zinc-400 mt-1">Stock: ${Number(p.stockQty||0)} · Battery: ${safe(p.batteryHealth||"Not specified")}</p><p class="text-xs text-zinc-500 mt-1">${(Array.isArray(p.images)&&p.images.length?p.images.length:(p.img?1:0))} product photo(s) · ${(Array.isArray(p.detailSpecs)?p.detailSpecs.length:0)} detailed specification(s)</p>
    </div>
   </div><div class="flex flex-wrap gap-2 mt-4"><button data-edit="${safe(p.id)}" class="bg-amber-400 text-black font-bold px-4 py-2 rounded-lg text-sm">Edit</button><button data-delete="${safe(p.id)}" class="bg-red-900/60 text-red-200 px-4 py-2 rounded-lg text-sm">Delete</button></div>
  </article>`).join("");
@@ -324,8 +326,8 @@ function editProduct(id){
  const p=allProducts.find(x=>x.id===id);if(!p)return;
  $("productId").value=p.id;$("category").value=p.category||"iphones";$("cond").value=p.cond||"pre-owned";$("model").value=p.model||"";$("spec").value=p.spec||"";
  $("price").value=String(p.price||"").replace(/[^\d.]/g,"");$("stockQty").value=Number(p.stockQty||0);$("batteryHealth").value=p.batteryHealth||"";
- $("badge").value=p.badge||"";$("label").value=p.label||"";$("img").value=p.img||"";$("desc").value=p.desc||"";
- $("conditionNotes").value=p.conditionNotes||"";$("points").value=Array.isArray(p.points)?p.points.join("\n"):"";$("yoco").value=p.yoco||"";
+ $("badge").value=p.badge||"";$("label").value=p.label||"";$("img").value=p.img||"";$("images").value=Array.isArray(p.images)?p.images.filter(x=>x&&x!==p.img).join("\n"):"";$("desc").value=p.desc||"";
+ $("detailSpecs").value=Array.isArray(p.detailSpecs)?p.detailSpecs.join("\n"):"";$("conditionNotes").value=p.conditionNotes||"";$("points").value=Array.isArray(p.points)?p.points.join("\n"):"";$("yoco").value=p.yoco||"";
  $("shape").value=p.shape||"single";$("featured").value=String(!!p.featured);$("active").checked=p.active!==false;
  $("formTitle").textContent="Edit Product";$("saveProduct").textContent="Update Product";$("cancelEdit").classList.remove("hidden");
  $("productMessage").textContent="Editing "+p.model;$("productForm").scrollIntoView({behavior:"smooth",block:"start"});
@@ -341,8 +343,8 @@ $("productForm").addEventListener("submit",async e=>{
  e.preventDefault();const id=$("productId").value,numericPrice=$("price").value.trim();
  const product={
   category:$("category").value,cond:$("cond").value,model:$("model").value.trim(),spec:$("spec").value.trim(),badge:$("badge").value.trim(),
-  img:$("img").value.trim(),shape:$("shape").value,c:["#e6d3b3","#bfa57a"],desc:$("desc").value.trim(),
-  points:$("points").value.split("\n").map(x=>x.trim()).filter(Boolean),
+  img:$("img").value.trim(),images:[$("img").value.trim(),...$("images").value.split("\n").map(x=>x.trim()).filter(Boolean)].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,8),shape:$("shape").value,c:["#e6d3b3","#bfa57a"],desc:$("desc").value.trim(),
+  detailSpecs:$("detailSpecs").value.split("\n").map(x=>x.trim()).filter(Boolean),points:$("points").value.split("\n").map(x=>x.trim()).filter(Boolean),
   price:numericPrice?money(Number(numericPrice)):"",label:$("label").value.trim()||"Price",yoco:$("yoco").value.trim(),
   featured:$("featured").value==="true",stockQty:Number($("stockQty").value),batteryHealth:$("batteryHealth").value.trim(),
   conditionNotes:$("conditionNotes").value.trim(),active:$("active").checked,updatedAt:firebase.firestore.FieldValue.serverTimestamp()
