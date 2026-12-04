@@ -2,147 +2,304 @@
 <html lang="en-ZA">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Geetech ZA | Admin Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0c0d10">
+<title>Geetech ZA | Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
-body{background:#09090b;color:#fafafa;font-family:Arial,sans-serif}
-.panel{background:#111114;border:1px solid #29292e;border-radius:18px}
-.gold{color:#fbbf24}
-input,select,textarea{background:#18181c;border:1px solid #3f3f46;color:white;border-radius:10px;padding:11px;width:100%}
-button{cursor:pointer}textarea{min-height:90px}
-.navbtn{padding:11px 17px;border-radius:10px;background:#18181c;color:#ddd}
-.navbtn.active{background:#fbbf24;color:#09090b;font-weight:bold}
+:root{
+ --bg:#0c0d10;--surface:#14161b;--raised:#1b1e25;--line:#262a33;--line2:#343945;
+ --text:#f3f4f6;--muted:#9aa1ae;--faint:#6b7280;
+ --amber:#f5b52e;--amber-ink:#17120a;--green:#3ecf8e;--red:#f26d6d;--blue:#6ea8fe;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.5;margin:0}
+button{cursor:pointer;font:inherit;color:inherit;border:0;background:none}
+input,select,textarea{background:var(--raised);border:1px solid var(--line2);color:var(--text);border-radius:10px;padding:10px 12px;width:100%;font:inherit;min-height:44px}
+textarea{min-height:88px;resize:vertical}
+input::placeholder,textarea::placeholder{color:var(--faint)}
+input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:var(--amber)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:0;border-color:var(--amber)}
+.hidden{display:none!important}
+
+/* surfaces */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.row{background:var(--raised);border:1px solid var(--line);border-radius:12px}
+.muted{color:var(--muted)}.faint{color:var(--faint)}
+.amber{color:var(--amber)}.green{color:var(--green)}.red{color:var(--red)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;font-weight:600;font-size:14px;background:var(--raised);border:1px solid var(--line2);transition:background .15s,border-color .15s}
+.btn:hover{background:#242833}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn-primary{background:var(--amber);color:var(--amber-ink);border-color:var(--amber)}
+.btn-primary:hover{background:#ffc447}
+.btn-danger{color:var(--red);border-color:#4a2b2e;background:#221719}
+.btn-danger:hover{background:#2c1c1f}
+.btn-sm{min-height:36px;padding:0 12px;font-size:13px}
+
+/* shell */
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;padding:20px 14px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 22px}
+.brand-mark{width:34px;height:34px;border-radius:9px;background:var(--amber);color:var(--amber-ink);display:grid;place-items:center;font-weight:700;font-size:15px}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:11px 12px;border-radius:10px;color:var(--muted);font-weight:500;min-height:44px}
+.nav button:hover{background:var(--raised);color:var(--text)}
+.nav button.active{background:var(--raised);color:var(--text);box-shadow:inset 3px 0 0 var(--amber)}
+.nav svg{width:19px;height:19px;flex:none}
+.nav .count{margin-left:auto;font-size:12px;background:var(--amber);color:var(--amber-ink);border-radius:99px;padding:1px 8px;font-weight:700}
+.side-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--line)}
+.content{padding:28px 32px 60px;max-width:1180px;width:100%}
+.topbar{display:none}
+
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{padding:16px 18px}
+.kpi .v{font-size:28px;font-weight:700;line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi.attn{border-color:#5a4411;background:linear-gradient(180deg,#1d1a10,var(--surface))}
+
+/* chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line2);background:var(--raised);color:var(--muted);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chip:hover{color:var(--text)}
+.chip.on{background:var(--text);color:#0c0d10;border-color:var(--text);font-weight:600}
+.chip small{opacity:.7;font-size:12px}
+
+/* badges */
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-amber{background:#2a2110;color:var(--amber)}.b-green{background:#10261c;color:var(--green)}
+.b-red{background:#2a1517;color:var(--red)}.b-blue{background:#12203a;color:var(--blue)}
+.b-grey{background:#23262e;color:var(--muted)}
+
+/* order cards */
+.order-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;width:100%;text-align:left;padding:14px 16px}
+.order-body{padding:0 16px 16px;border-top:1px solid var(--line)}
+.order .chev{transition:transform .2s;flex:none;margin-top:4px}
+.order.open .chev{transform:rotate(180deg)}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;font-size:14px}
+.kv dt{color:var(--faint)}.kv dd{margin:0;word-break:break-word}
+
+/* product cards */
+.prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.prod{padding:14px;display:flex;flex-direction:column;gap:12px}
+.thumb{width:76px;height:88px;border-radius:10px;background:#fff;object-fit:cover;flex:none}
+.thumb-ph{width:76px;height:88px;border-radius:10px;background:var(--line);display:grid;place-items:center;color:var(--faint);flex:none}
+.stock-low{color:var(--amber)}.stock-out{color:var(--red)}
+
+/* toast */
+#toasts{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 32px))}
+.toast{background:var(--raised);border:1px solid var(--line2);border-left:4px solid var(--green);border-radius:10px;padding:12px 14px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:tin .18s ease-out}
+.toast.err{border-left-color:var(--red)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;display:grid;place-items:center;padding:16px}
+.modal{max-width:420px;width:100%;padding:22px}
+
+.skel{background:linear-gradient(90deg,var(--raised),#242833,var(--raised));background-size:200% 100%;animation:sh 1.3s infinite;border-radius:12px;height:76px}
+@keyframes sh{to{background-position:-200% 0}}
+label.f{display:block;font-size:13px;color:var(--muted);font-weight:500}
+label.f>input,label.f>select,label.f>textarea{margin-top:6px;color:var(--text);font-weight:400}
+.hint{font-size:12px;color:var(--faint);margin-top:6px}
+.sec-title{font-size:22px;font-weight:700;letter-spacing:-.01em}
+
+/* mobile */
+@media (max-width:900px){
+ .shell{display:block}
+ .side{position:fixed;inset:auto 0 0 0;top:auto;height:auto;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:40}
+ .brand,.side-foot{display:none}
+ .nav{flex-direction:row;width:100%;gap:2px}
+ .nav button{flex-direction:column;gap:2px;font-size:11.5px;padding:6px 4px;justify-content:center;text-align:center;min-height:52px;position:relative}
+ .nav .count{position:absolute;top:2px;left:55%;margin:0;font-size:10px;padding:0 6px}
+ .nav button.active{box-shadow:none;background:var(--raised);color:var(--amber)}
+ .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:30}
+ .content{padding:18px 16px 110px}
+ .kpis{grid-template-columns:repeat(2,1fr)}
+ .kv{grid-template-columns:92px 1fr}
+ #toasts{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body class="min-h-screen">
-<header class="border-b border-white/10 bg-[#111114]">
- <div class="max-w-7xl mx-auto px-5 py-5 flex justify-between items-center">
-  <div><div class="text-amber-400 text-xs font-bold tracking-widest">GEETECH ZA</div><h1 class="text-xl sm:text-2xl font-bold">Store Administration</h1></div>
-  <button id="logout" class="hidden bg-white/10 px-4 py-2 rounded-xl text-sm">Sign out</button>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="min-h-screen grid place-items-center p-5">
+ <div class="card w-full max-w-md p-7">
+  <div class="brand !p-0 !pb-6"><div class="brand-mark">G</div><div><div class="font-bold leading-tight">Geetech ZA</div><div class="text-xs muted">Store administration</div></div></div>
+  <h1 class="text-2xl font-bold">Sign in</h1>
+  <p class="muted text-sm mt-1 mb-6">Use the authorised admin account for this store.</p>
+  <form id="loginForm" class="space-y-3">
+   <input id="email" type="email" placeholder="Admin email" autocomplete="username" required>
+   <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+   <button class="btn btn-primary w-full">Sign in</button>
+  </form>
+  <div class="text-center faint text-xs my-4">or</div>
+  <button id="google" class="btn w-full bg-white !text-black hover:!bg-zinc-200 !border-white">Continue with Google</button>
+  <p id="loginError" class="red text-sm mt-4" role="alert"></p>
  </div>
-</header>
-<main class="max-w-7xl mx-auto p-5">
-<section id="login" class="max-w-md mx-auto mt-12 panel p-7">
- <h2 class="text-2xl font-bold">Admin Login</h2>
- <p class="text-zinc-400 text-sm mt-2 mb-6">Sign in using your authorised Geetech ZA admin account.</p>
- <form id="loginForm" class="space-y-4">
-  <input id="email" type="email" placeholder="Admin email" required>
-  <input id="password" type="password" placeholder="Password" required>
-  <button class="w-full bg-amber-400 text-black font-bold py-3 rounded-xl">Sign in</button>
- </form>
- <div class="text-center text-zinc-500 text-xs my-4">OR</div>
- <button id="google" class="w-full bg-white text-black font-bold py-3 rounded-xl">Continue with Google</button>
- <p id="loginError" class="text-red-400 text-sm mt-4"></p>
 </section>
 
-<section id="dashboard" class="hidden space-y-6">
- <div class="flex flex-wrap justify-between items-center gap-3">
-  <div><h2 class="text-2xl font-bold">Dashboard Overview</h2><p class="text-zinc-400 text-sm" id="welcome"></p></div>
-  <span class="text-xs text-emerald-400">● Connected to Firebase</span>
+<!-- APP -->
+<div id="dashboard" class="hidden">
+ <div class="topbar">
+  <div class="flex items-center gap-3"><div class="brand-mark" style="width:30px;height:30px;font-size:13px">G</div><strong id="pageTitleMobile">Orders</strong></div>
+  <button id="logoutM" class="btn btn-sm">Sign out</button>
  </div>
- <div class="flex flex-wrap gap-2">
-  <button class="navbtn active" data-tab="overview">Overview &amp; Orders</button>
-  <button class="navbtn" data-tab="inventory">Inventory Management</button>
-  <button class="navbtn" data-tab="specials">Homepage Specials</button>
- </div>
-
- <section id="overviewTab" class="space-y-6">
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-   <div class="panel p-5"><p class="text-zinc-400 text-sm">Total orders</p><p id="totalOrders" class="text-3xl font-bold mt-2">0</p></div>
-   <div class="panel p-5"><p class="text-zinc-400 text-sm">Awaiting EFT</p><p id="pendingOrders" class="text-3xl font-bold text-amber-400 mt-2">0</p></div>
-   <div class="panel p-5"><p class="text-zinc-400 text-sm">Paid orders</p><p id="paidOrders" class="text-3xl font-bold text-emerald-400 mt-2">0</p></div>
-   <div class="panel p-5"><p class="text-zinc-400 text-sm">Verified sales</p><p id="sales" class="text-2xl font-bold gold mt-2">R0</p></div>
-  </div>
-  <section class="panel p-5">
-   <div class="flex flex-wrap justify-between gap-3 mb-5"><div><h3 class="text-xl font-bold">Customer Orders</h3><p class="text-zinc-400 text-xs mt-1">Manage orders and payment confirmation.</p></div><button id="refresh" class="bg-white/10 px-4 py-2 rounded-xl text-sm">Refresh</button></div>
-   <input id="search" placeholder="Search order number, customer or phone..." class="mb-4">
-   <div id="orders" class="space-y-4"><p class="text-zinc-400">Loading orders...</p></div>
-  </section>
- </section>
-
- <section id="inventoryTab" class="hidden space-y-6">
-  <div><h2 class="text-2xl font-bold">Product Inventory</h2><p class="text-zinc-400 text-sm mt-1">Manage iPhones, AirPods, smartwatches, speakers, chargers, power banks, accessories and gaming products.</p></div>
-
-  <section class="panel p-5 border border-amber-400/30">
-   <h3 class="text-lg font-bold gold">Import Existing Website Catalogue</h3>
-   <p class="text-sm text-zinc-400 mt-2">Import the original 27 iPhone models from the current Geetech website into Firestore. Existing matching products are skipped, not overwritten.</p>
-   <button id="importLegacyCatalogue" class="mt-4 bg-amber-400 text-black font-bold px-5 py-3 rounded-xl">Import Existing 27 iPhones</button>
-   <p id="importMessage" class="text-sm mt-3"></p>
-  </section>
-
-  <section class="panel p-5">
-   <div class="flex justify-between items-center gap-3 mb-5"><div><h3 id="formTitle" class="text-xl font-bold">Add New Product</h3><p class="text-zinc-400 text-xs mt-1">Product details and pricing</p></div><span class="text-amber-400 text-sm">GEETECH STOCK</span></div>
-   <form id="productForm" class="space-y-4">
-    <input type="hidden" id="productId">
-    <div class="grid sm:grid-cols-2 gap-4">
-     <label class="text-sm text-amber-300 font-semibold">Choose product category<select id="category" required class="mt-2"><option value="iphones">iPhones</option><option value="airpods">AirPods &amp; Earbuds</option><option value="smartwatches">Smartwatches</option><option value="speakers">Speakers</option><option value="chargers">Chargers &amp; Cables</option><option value="power-banks">Power Banks</option><option value="accessories">Accessories</option><option value="gaming">Gaming</option></select></label>
-     <label class="text-sm text-zinc-300">Product type<select id="cond" required class="mt-2"><option value="pre-owned">Pre-Owned</option><option value="brand-new">Brand-New</option></select></label>
-     <label class="text-sm text-zinc-300">Product name<input id="model" class="mt-2" placeholder="e.g. iPhone 13 Pro Max or AirPods Pro 2" required></label>
-     <label class="text-sm text-zinc-300">Storage / specifications<input id="spec" class="mt-2" placeholder="e.g. 256GB • Factory Unlocked or USB-C • White" required></label>
-     <label class="text-sm text-zinc-300">Selling price (R)<input id="price" class="mt-2" type="number" min="0" step="1" placeholder="e.g. 6500"></label>
-     <label class="text-sm text-zinc-300">Stock quantity<input id="stockQty" class="mt-2" type="number" min="0" step="1" value="1" required></label>
-     <label class="text-sm text-zinc-300">Battery health<input id="batteryHealth" class="mt-2" placeholder="e.g. 89% or Not applicable"></label>
-     <label class="text-sm text-zinc-300">Product badge<input id="badge" class="mt-2" placeholder="e.g. Best Seller"></label>
-     <label class="text-sm text-zinc-300">Price label<input id="label" class="mt-2" placeholder="e.g. Special Price"></label>
-    </div>
-    <label class="block text-sm text-zinc-300">Product photo URL<input id="img" class="mt-2" type="url" placeholder="https://geetech.online/iphone%2013.jpg"><span class="text-xs text-zinc-500">Use a full image URL hosted on your website or another image host. Upload gadget photos to your GitHub Pages repository and paste the image URL here.</span></label>
-    <label class="block text-sm text-zinc-300">Description<textarea id="desc" class="mt-2" placeholder="Describe this product..."></textarea></label>
-    <label class="block text-sm text-zinc-300">Condition / repair notes<textarea id="conditionNotes" class="mt-2" placeholder="e.g. No repairs, Face ID working, minor scratches..."></textarea></label>
-    <label class="block text-sm text-zinc-300">Product features (one per line)<textarea id="points" class="mt-2" placeholder="Face ID tested&#10;Battery checked&#10;Charging cable included"></textarea></label>
-    <label class="block text-sm text-zinc-300">Yoco payment link (optional)<input id="yoco" class="mt-2" type="url" placeholder="https://pay.yoco.com/..."></label>
-    <div class="grid sm:grid-cols-2 gap-4">
-     <label class="text-sm text-zinc-300">Phone visual style<select id="shape" class="mt-2"><option value="single">Single Camera</option><option value="diag">Diagonal Camera</option><option value="pro">Pro Camera</option><option value="pill">Pill Camera</option><option value="bar1">Camera Bar 1</option><option value="bar2">Camera Bar 2</option></select></label>
-     <label class="text-sm text-zinc-300">Featured product<select id="featured" class="mt-2"><option value="false">No</option><option value="true">Yes</option></select></label>
-    </div>
-    <label class="flex items-center gap-3 text-sm text-zinc-300"><input id="active" type="checkbox" checked style="width:18px;height:18px">Product is active and should be listed</label>
-    <div class="flex flex-wrap gap-3"><button id="saveProduct" type="submit" class="flex-1 bg-amber-400 hover:bg-amber-300 text-black font-bold py-3 rounded-xl">Save Product</button><button id="cancelEdit" type="button" class="hidden bg-white/10 px-5 py-3 rounded-xl">Cancel Edit</button></div>
-   </form>
-   <p id="productMessage" class="text-sm mt-4"></p>
-  </section>
-
-  <section class="panel p-5">
-   <div class="flex flex-wrap justify-between items-center gap-3 mb-5"><div><h3 class="text-xl font-bold">Current Stock</h3><p class="text-zinc-400 text-xs mt-1">Products saved in your Firestore inventory.</p></div><button id="refreshProducts" class="bg-white/10 px-4 py-2 rounded-xl text-sm">Refresh Stock</button></div>
-   <input id="productSearch" class="mb-4" placeholder="Search product name, category or specifications...">
-   <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
-    <div class="bg-[#18181c] rounded-xl p-4"><p class="text-xs text-zinc-400">Total products</p><p id="productCount" class="text-2xl font-bold">0</p></div>
-    <div class="bg-[#18181c] rounded-xl p-4"><p class="text-xs text-zinc-400">Brand-new</p><p id="newCount" class="text-2xl font-bold text-emerald-400">0</p></div>
-    <div class="bg-[#18181c] rounded-xl p-4"><p class="text-xs text-zinc-400">Pre-owned</p><p id="usedCount" class="text-2xl font-bold gold">0</p></div>
+ <div class="shell">
+  <aside class="side">
+   <div class="brand"><div class="brand-mark">G</div><div><div class="font-bold leading-tight">Geetech ZA</div><div class="text-xs muted">Store administration</div></div></div>
+   <nav class="nav" aria-label="Sections">
+    <button data-tab="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg><span>Orders</span><span id="navPending" class="count hidden">0</span></button>
+    <button data-tab="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg><span>Inventory</span><span id="navLow" class="count hidden">0</span></button>
+    <button data-tab="specials"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8zM7 7h.01"/></svg><span>Specials</span></button>
+   </nav>
+   <div class="side-foot">
+    <p id="welcome" class="text-xs muted break-all"></p>
+    <p class="text-xs mt-2 flex items-center gap-2"><span class="inline-block w-2 h-2 rounded-full" style="background:var(--green)"></span><span class="muted">Live from Firebase</span></p>
+    <button id="logout" class="btn btn-sm w-full mt-3">Sign out</button>
    </div>
-   <div id="products" class="space-y-3"><p class="text-zinc-400">Loading inventory...</p></div>
-  </section>
- </section>
+  </aside>
 
- <section id="specialsTab" class="hidden space-y-6">
-  <div><h2 class="text-2xl font-bold">Homepage Specials</h2><p class="text-zinc-400 text-sm mt-1">Choose an iPhone, set a promotional price and publish it to the Geetech homepage. The normal selling price stays unchanged.</p></div>
-  <section class="panel p-5 border border-amber-400/30">
-   <h3 id="specialFormTitle" class="text-xl font-bold gold">Create a Homepage Special</h3>
-   <form id="specialForm" class="space-y-4 mt-4">
-    <input type="hidden" id="specialId">
-    <label class="block text-sm text-zinc-300">Choose an iPhone<select id="specialProduct" class="mt-2" required><option value="">Loading inventory...</option></select></label>
-    <div class="grid sm:grid-cols-2 gap-4">
-     <label class="block text-sm text-zinc-300">Special price (R)<input id="specialPrice" class="mt-2" type="number" min="1" step="1" placeholder="e.g. 5900" required></label>
-     <label class="block text-sm text-zinc-300">Promotion label<input id="specialLabel" class="mt-2" maxlength="32" value="SPECIAL TODAY" placeholder="SPECIAL TODAY" required></label>
-     <label class="block text-sm text-zinc-300">Starts<input id="specialStart" class="mt-2" type="datetime-local" required></label>
-     <label class="block text-sm text-zinc-300">Ends<input id="specialEnd" class="mt-2" type="datetime-local" required></label>
-     <label class="block text-sm text-zinc-300">Display order (lower appears first)<input id="specialOrder" class="mt-2" type="number" min="0" step="1" value="1"></label>
+  <main class="content">
+
+   <!-- ORDERS -->
+   <section id="overviewTab" class="space-y-5">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+     <div><h2 class="sec-title">Orders</h2><p class="muted text-sm mt-1">Confirm EFT payments and move orders through to collection or dispatch.</p></div>
+     <div class="flex gap-2"><button id="exportOrders" class="btn btn-sm">Export CSV</button><button id="refresh" class="btn btn-sm">Refresh</button></div>
     </div>
-    <p class="text-xs text-zinc-500">The special price is used on the homepage and in the shopping cart while the promotion is active. Your regular product price is not changed.</p>
-    <div class="flex flex-wrap gap-3"><button id="saveSpecial" class="flex-1 bg-amber-400 text-black font-bold py-3 rounded-xl" type="submit">Publish Special</button><button id="cancelSpecialEdit" type="button" class="hidden bg-white/10 px-5 py-3 rounded-xl">Cancel Edit</button></div>
-   </form>
-   <p id="specialMessage" class="text-sm mt-3"></p>
-  </section>
-  <section class="panel p-5">
-   <div class="flex justify-between items-center gap-3 mb-4"><div><h3 class="text-xl font-bold">Published &amp; Scheduled Specials</h3><p class="text-zinc-400 text-xs mt-1">Expired promotions automatically stop showing on the website.</p></div><button id="refreshSpecials" class="bg-white/10 px-4 py-2 rounded-xl text-sm">Refresh</button></div>
-   <div id="specialsList" class="space-y-3"><p class="text-zinc-400">Loading specials...</p></div>
-  </section>
- </section>
- <p id="dashboardMessage" class="text-sm text-zinc-400"></p>
-</section>
-</main>
+    <div class="kpis">
+     <div class="card kpi"><p class="muted text-sm">Total orders</p><p id="totalOrders" class="v">0</p></div>
+     <div class="card kpi" id="kpiPending"><p class="muted text-sm">Awaiting EFT</p><p id="pendingOrders" class="v amber">0</p></div>
+     <div class="card kpi"><p class="muted text-sm">Paid orders</p><p id="paidOrders" class="v green">0</p></div>
+     <div class="card kpi"><p class="muted text-sm">Verified sales</p><p id="sales" class="v">R0</p></div>
+    </div>
+    <div class="card p-4 sm:p-5 space-y-4">
+     <input id="search" type="search" placeholder="Search by order number, customer, phone or email">
+     <div id="orderChips" class="chips" role="group" aria-label="Filter orders by status"></div>
+     <div id="orders" class="space-y-3"><div class="skel"></div><div class="skel"></div></div>
+     <p id="ordersNote" class="hint hidden">Showing the 100 most recent orders.</p>
+    </div>
+   </section>
+
+   <!-- INVENTORY -->
+   <section id="inventoryTab" class="hidden space-y-5">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+     <div><h2 class="sec-title">Inventory</h2><p class="muted text-sm mt-1">iPhones, AirPods, watches, speakers, chargers, power banks, accessories and gaming.</p></div>
+     <div class="flex gap-2"><button id="newProductBtn" class="btn btn-primary btn-sm">Add product</button><button id="exportProducts" class="btn btn-sm">Export CSV</button></div>
+    </div>
+
+    <div class="kpis">
+     <div class="card kpi"><p class="muted text-sm">Products</p><p id="productCount" class="v">0</p></div>
+     <div class="card kpi"><p class="muted text-sm">Brand-new</p><p id="newCount" class="v green">0</p></div>
+     <div class="card kpi"><p class="muted text-sm">Pre-owned</p><p id="usedCount" class="v amber">0</p></div>
+     <div class="card kpi" id="kpiLow"><p class="muted text-sm">Low or out of stock</p><p id="lowCount" class="v">0</p></div>
+    </div>
+
+    <details id="importBox" class="card p-4 sm:p-5">
+     <summary class="font-semibold cursor-pointer">Import the original 27 iPhones</summary>
+     <p class="text-sm muted mt-3">Adds the iPhone models from the first Geetech website to Firestore. Products that already exist are skipped, never overwritten. Imported items start at 0 stock.</p>
+     <button id="importLegacyCatalogue" class="btn btn-primary mt-4">Import 27 iPhones</button>
+     <p id="importMessage" class="text-sm mt-3 muted"></p>
+    </details>
+
+    <section id="formCard" class="card p-4 sm:p-5 hidden">
+     <div class="flex justify-between items-center gap-3 mb-4"><h3 id="formTitle" class="text-lg font-bold">Add new product</h3><button id="closeForm" type="button" class="btn btn-sm">Close</button></div>
+     <form id="productForm" class="space-y-4">
+      <input type="hidden" id="productId">
+      <div class="grid sm:grid-cols-2 gap-4">
+       <label class="f">Category<select id="category" required><option value="iphones">iPhones</option><option value="airpods">AirPods &amp; Earbuds</option><option value="smartwatches">Smartwatches</option><option value="speakers">Speakers</option><option value="chargers">Chargers &amp; Cables</option><option value="power-banks">Power Banks</option><option value="accessories">Accessories</option><option value="gaming">Gaming</option></select></label>
+       <label class="f">Condition<select id="cond" required><option value="pre-owned">Pre-owned</option><option value="brand-new">Brand-new</option></select></label>
+       <label class="f">Product name<input id="model" placeholder="e.g. iPhone 13 Pro Max" required></label>
+       <label class="f">Storage / specifications<input id="spec" placeholder="e.g. 256GB • Factory Unlocked" required></label>
+       <label class="f">Selling price (R)<input id="price" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 6500"></label>
+       <label class="f">Stock quantity<input id="stockQty" type="number" inputmode="numeric" min="0" step="1" value="1" required></label>
+       <label class="f">Battery health<input id="batteryHealth" placeholder="e.g. 89% or Not applicable"></label>
+       <label class="f">Badge<input id="badge" placeholder="e.g. Best Seller"></label>
+       <label class="f">Price label<input id="label" placeholder="e.g. Special Price"></label>
+       <label class="f">Yoco payment link (optional)<input id="yoco" type="url" placeholder="https://pay.yoco.com/..."></label>
+      </div>
+      <div>
+       <label class="f">Photo URL<input id="img" type="url" placeholder="https://geetech.online/iphone%2013.jpg"></label>
+       <div class="flex items-center gap-3 mt-2"><img id="imgPreview" alt="" class="thumb hidden"><p class="hint !mt-0">Paste a full image link from your website or another image host. A preview appears here.</p></div>
+      </div>
+      <label class="f">Description<textarea id="desc" placeholder="Describe this product..."></textarea></label>
+      <label class="f">Condition and repair notes<textarea id="conditionNotes" placeholder="e.g. No repairs, Face ID working, minor scratches"></textarea></label>
+      <label class="f">Features (one per line)<textarea id="points" placeholder="Face ID tested&#10;Battery checked&#10;Charging cable included"></textarea></label>
+      <div class="grid sm:grid-cols-2 gap-4">
+       <label class="f">Phone visual style<select id="shape"><option value="single">Single camera</option><option value="diag">Diagonal camera</option><option value="pro">Pro camera</option><option value="pill">Pill camera</option><option value="bar1">Camera bar 1</option><option value="bar2">Camera bar 2</option></select></label>
+       <label class="f">Featured on homepage<select id="featured"><option value="false">No</option><option value="true">Yes</option></select></label>
+      </div>
+      <label class="flex items-center gap-3 text-sm"><input id="active" type="checkbox" checked>List this product on the website</label>
+      <div class="flex flex-wrap gap-3"><button id="saveProduct" type="submit" class="btn btn-primary flex-1">Save product</button><button id="cancelEdit" type="button" class="btn hidden">Cancel edit</button></div>
+     </form>
+     <p id="productMessage" class="text-sm mt-3 muted" role="status"></p>
+    </section>
+
+    <div class="card p-4 sm:p-5 space-y-4">
+     <div class="flex flex-wrap items-center gap-3 justify-between">
+      <h3 class="text-lg font-bold">Current stock</h3>
+      <button id="refreshProducts" class="btn btn-sm">Refresh</button>
+     </div>
+     <input id="productSearch" type="search" placeholder="Search by name, category or specifications">
+     <div id="catChips" class="chips" role="group" aria-label="Filter by category"></div>
+     <div id="products" class="prod-grid"><div class="skel"></div><div class="skel"></div></div>
+    </div>
+   </section>
+
+   <!-- SPECIALS -->
+   <section id="specialsTab" class="hidden space-y-5">
+    <div><h2 class="sec-title">Homepage specials</h2><p class="muted text-sm mt-1">Pick a product, set a promotional price and schedule it. The normal selling price is never changed.</p></div>
+    <section class="card p-4 sm:p-5">
+     <h3 id="specialFormTitle" class="text-lg font-bold">Create a homepage special</h3>
+     <form id="specialForm" class="space-y-4 mt-4">
+      <input type="hidden" id="specialId">
+      <label class="f">Product<select id="specialProduct" required><option value="">Loading inventory...</option></select></label>
+      <div class="grid sm:grid-cols-2 gap-4">
+       <label class="f">Special price (R)<input id="specialPrice" type="number" inputmode="numeric" min="1" step="1" placeholder="e.g. 5900" required></label>
+       <label class="f">Promotion label<input id="specialLabel" maxlength="32" value="SPECIAL TODAY" required></label>
+       <label class="f">Starts<input id="specialStart" type="datetime-local" required></label>
+       <label class="f">Ends<input id="specialEnd" type="datetime-local" required></label>
+       <label class="f">Display order (lower shows first)<input id="specialOrder" type="number" min="0" step="1" value="1"></label>
+      </div>
+      <div id="specialPreview" class="row p-3 text-sm hidden"></div>
+      <p class="hint">The special price is used on the homepage and in the cart while the promotion is live.</p>
+      <div class="flex flex-wrap gap-3"><button id="saveSpecial" class="btn btn-primary flex-1" type="submit">Publish special</button><button id="cancelSpecialEdit" type="button" class="btn hidden">Cancel edit</button></div>
+     </form>
+     <p id="specialMessage" class="text-sm mt-3 muted" role="status"></p>
+    </section>
+    <section class="card p-4 sm:p-5">
+     <div class="flex justify-between items-center gap-3 mb-4"><div><h3 class="text-lg font-bold">Published and scheduled</h3><p class="muted text-xs mt-1">Expired specials stop showing on the website automatically.</p></div><button id="refreshSpecials" class="btn btn-sm">Refresh</button></div>
+     <div id="specialsList" class="space-y-3"><div class="skel"></div></div>
+    </section>
+   </section>
+
+   <p id="dashboardMessage" class="hidden"></p>
+  </main>
+ </div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="confirmWrap" class="scrim hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+ <div class="card modal">
+  <h3 id="confirmTitle" class="text-lg font-bold"></h3>
+  <p id="confirmBody" class="muted text-sm mt-2"></p>
+  <div class="flex gap-3 mt-5 justify-end"><button id="confirmNo" class="btn">Cancel</button><button id="confirmYes" class="btn btn-danger">Confirm</button></div>
+ </div>
+</div>
 
 <script>
 (function(){
@@ -157,15 +314,29 @@ const firebaseConfig={
  measurementId:"G-0X62SR22LX"
 };
 const ADMIN_EMAIL="given.ngomane24@gmail.com";
+const LOW_STOCK=2;
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(),db=firebase.firestore();
 const $=id=>document.getElementById(id);
 let unsubscribeOrders=null,unsubscribeProducts=null,unsubscribeSpecials=null,allOrders=[],allProducts=[],allSpecials=[];
+let orderFilter="all",catFilter="all",openOrders=new Set();
+
+const CATS={iphones:"iPhones",airpods:"AirPods & Earbuds",smartwatches:"Smartwatches",speakers:"Speakers","chargers":"Chargers & Cables","power-banks":"Power Banks",accessories:"Accessories",gaming:"Gaming"};
 
 function money(v){return "R"+Number(v||0).toLocaleString("en-ZA");}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function dateText(t){return t&&t.toDate?t.toDate().toLocaleString("en-ZA"):"Date unavailable";}
+function dateText(t){return t&&t.toDate?t.toDate().toLocaleString("en-ZA",{dateStyle:"medium",timeStyle:"short"}):"Date unavailable";}
 function receiptDate(t){try{return t&&t.toDate?t.toDate().toLocaleString("en-ZA"):new Date().toLocaleString("en-ZA");}catch(e){return "Date unavailable";}}
+function priceNum(p){return Number(String(p||"").replace(/[^0-9.]/g,""))||0;}
+
+/* toasts + confirm */
+function toast(msg,isErr){const t=document.createElement("div");t.className="toast"+(isErr?" err":"");t.textContent=msg;$("toasts").appendChild(t);setTimeout(()=>t.remove(),isErr?6000:3200);}
+function confirmBox(title,body,yes){return new Promise(res=>{$("confirmTitle").textContent=title;$("confirmBody").textContent=body;$("confirmYes").textContent=yes||"Confirm";$("confirmWrap").classList.remove("hidden");$("confirmNo").focus();
+ const done=v=>{$("confirmWrap").classList.add("hidden");$("confirmYes").onclick=$("confirmNo").onclick=null;document.removeEventListener("keydown",esc);res(v);};
+ const esc=e=>{if(e.key==="Escape")done(false);};document.addEventListener("keydown",esc);
+ $("confirmYes").onclick=()=>done(true);$("confirmNo").onclick=()=>done(false);});}
+
+/* RECEIPT (unchanged) */
 function printReceipt(o){
  if(!o||o.paymentStatus!=="Paid"){alert("A receipt is available only after payment has been confirmed.");return;}
  const w=window.open("","_blank","width=850,height=700");
@@ -175,57 +346,115 @@ function printReceipt(o){
  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Geetech ZA Receipt ${safe(o.orderNumber||o.id)}</title><style>body{font-family:Arial,sans-serif;color:#171717;margin:0;padding:36px}.receipt{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #d99a18;padding-bottom:18px}.brand{font-size:25px;font-weight:800;letter-spacing:1px}.muted{color:#666;font-size:12px;line-height:1.6}.paid{color:#087443;border:1px solid #087443;padding:7px 12px;border-radius:20px;font-weight:bold;font-size:12px}.heading{margin:28px 0 8px;font-size:24px}.details{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}.detail{background:#f5f5f5;padding:13px;border-radius:8px;font-size:13px;line-height:1.7}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #ddd;font-size:13px}th{background:#f4f4f4}td small{display:block;color:#777;margin-top:4px}.total{text-align:right;font-size:20px;font-weight:bold;margin-top:22px}.foot{border-top:1px solid #ddd;margin-top:38px;padding-top:16px;text-align:center;color:#666;font-size:12px}@media print{body{padding:0}.receipt{max-width:none}}</style></head><body><main class="receipt"><header class="top"><div><div class="brand">GEETECH ZA</div><div class="muted">2 Constance Avenue, Homelake, Randfontein, 1759<br>WhatsApp: 076 453 3222 · Email: geetechza@gmail.com</div></div><span class="paid">PAYMENT RECEIVED · PAID</span></header><h1 class="heading">PAYMENT RECEIPT</h1><div class="muted">Receipt / Order No: <b>${safe(o.orderNumber||o.id)}</b></div><section class="details"><div class="detail"><b>RECEIVED FROM</b><br>${safe(o.customerName||"Customer")}<br>${safe(o.email||"")}<br>${safe(o.phone||"")}</div><div class="detail"><b>ORDER DETAILS</b><br>Order date: ${safe(receiptDate(o.createdAt))}<br>Payment method: ${safe(o.paymentMethod||"EFT")}<br>Fulfilment: ${safe(o.fulfilment||"Not specified")}<br>Address / branch: ${safe(o.address||"Not supplied")}</div></section><table><thead><tr><th>DESCRIPTION</th><th>QTY</th><th>UNIT PRICE</th><th>AMOUNT</th></tr></thead><tbody>${rows}</tbody></table><div class="total">TOTAL PAID: ${money(o.total)}</div><div class="foot"><b>Thank you for shopping with Geetech ZA!</b><br>This receipt confirms that payment for the above order has been marked as received by Geetech ZA.<br>Geetech ZA · Customer Payment Receipt</div></main></body></html>`);
  w.document.close();
 }
-function showLogin(m){$("login").classList.remove("hidden");$("dashboard").classList.add("hidden");$("logout").classList.add("hidden");$("loginError").textContent=m||"";}
-function showDashboard(u){$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden");$("welcome").textContent="Signed in as "+u.email;listenOrders();listenProducts();listenSpecials();}
+
+function showLogin(m){$("login").classList.remove("hidden");$("dashboard").classList.add("hidden");$("loginError").textContent=m||"";}
+function showDashboard(u){$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent=u.email;listenOrders();listenProducts();listenSpecials();}
 function stopListening(){if(unsubscribeOrders){unsubscribeOrders();unsubscribeOrders=null;}if(unsubscribeProducts){unsubscribeProducts();unsubscribeProducts=null;}if(unsubscribeSpecials){unsubscribeSpecials();unsubscribeSpecials=null;}}
 
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{
- document.querySelectorAll("[data-tab]").forEach(x=>x.classList.remove("active"));b.classList.add("active");
- $("overviewTab").classList.toggle("hidden",b.dataset.tab!=="overview");$("inventoryTab").classList.toggle("hidden",b.dataset.tab!=="inventory");$("specialsTab").classList.toggle("hidden",b.dataset.tab!=="specials");
-}));
+/* TABS */
+const TITLES={overview:"Orders",inventory:"Inventory",specials:"Specials"};
+function setTab(tab){
+ document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));
+ ["overview","inventory","specials"].forEach(t=>$(t+"Tab").classList.toggle("hidden",t!==tab));
+ $("pageTitleMobile").textContent=TITLES[tab];window.scrollTo({top:0});
+ if(location.hash!=="#"+tab)history.replaceState(null,"","#"+tab);
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
 
 /* ORDERS */
+const STATUSES=["Awaiting EFT","Paid","Processing","Dispatched","Collected","Cancelled"];
+function statusBadge(s){const m={"Awaiting EFT":"b-amber","Paid":"b-green","Processing":"b-blue","Dispatched":"b-blue","Collected":"b-green","Cancelled":"b-red"};return '<span class="badge '+(m[s]||"b-grey")+'">'+safe(s||"Unknown")+'</span>';}
 function listenOrders(){
  if(unsubscribeOrders)unsubscribeOrders();
- $("orders").innerHTML='<p class="text-zinc-400">Loading orders...</p>';
+ $("orders").innerHTML='<div class="skel"></div><div class="skel"></div>';
  unsubscribeOrders=db.collection("orders").orderBy("createdAt","desc").limit(100).onSnapshot(s=>{
   allOrders=s.docs.map(d=>({id:d.id,...d.data()}));updateDashboard();
- },e=>{$("orders").innerHTML='<p class="text-red-400">Could not load orders: '+safe(e.message)+'</p>';});
+ },e=>{$("orders").innerHTML='<p class="red">Could not load orders: '+safe(e.message)+'</p>';});
 }
 function updateDashboard(){
  const paid=allOrders.filter(o=>o.paymentStatus==="Paid"||o.status==="Paid");
+ const pending=allOrders.filter(o=>o.status==="Awaiting EFT").length;
  $("totalOrders").textContent=allOrders.length;
- $("pendingOrders").textContent=allOrders.filter(o=>o.status==="Awaiting EFT").length;
+ $("pendingOrders").textContent=pending;
  $("paidOrders").textContent=paid.length;
  $("sales").textContent=money(paid.reduce((s,o)=>s+Number(o.total||0),0));
- renderOrders();
+ $("kpiPending").classList.toggle("attn",pending>0);
+ const np=$("navPending");np.textContent=pending;np.classList.toggle("hidden",!pending);
+ $("ordersNote").classList.toggle("hidden",allOrders.length<100);
+ renderOrderChips();renderOrders();
+}
+function renderOrderChips(){
+ const counts={all:allOrders.length};STATUSES.forEach(s=>counts[s]=allOrders.filter(o=>o.status===s).length);
+ $("orderChips").innerHTML=["all"].concat(STATUSES).map(s=>'<button type="button" class="chip '+(orderFilter===s?"on":"")+'" data-ofilter="'+safe(s)+'" aria-pressed="'+(orderFilter===s)+'">'+(s==="all"?"All":safe(s))+' <small>'+counts[s]+'</small></button>').join("");
+}
+function waLink(phone,name,orderNo){
+ let n=String(phone||"").replace(/[^0-9]/g,"");if(!n)return"";
+ if(n.startsWith("0"))n="27"+n.slice(1);
+ const msg="Hi "+(name||"there")+", this is Geetech ZA about your order "+(orderNo||"")+".";
+ return "https://wa.me/"+n+"?text="+encodeURIComponent(msg);
 }
 function renderOrders(){
  const term=$("search").value.toLowerCase().trim();
- const list=allOrders.filter(o=>[o.orderNumber,o.customerName,o.phone,o.email,o.status].join(" ").toLowerCase().includes(term));
- if(!list.length){$("orders").innerHTML='<p class="text-zinc-400 py-6">No matching orders found.</p>';return;}
+ const list=allOrders.filter(o=>(orderFilter==="all"||o.status===orderFilter)&&[o.orderNumber,o.customerName,o.phone,o.email,o.status].join(" ").toLowerCase().includes(term));
+ if(!list.length){$("orders").innerHTML='<div class="text-center py-10"><p class="font-semibold">No orders match</p><p class="muted text-sm mt-1">Try a different search or status filter.</p></div>';return;}
  $("orders").innerHTML=list.map(o=>{
-  const itemHTML=(Array.isArray(o.items)?o.items:[]).map(i=>'<div class="flex justify-between gap-3 text-sm py-1"><span>'+safe(i.qty)+' × '+safe(i.model)+' <span class="text-zinc-500">'+safe(i.spec)+'</span></span><span>'+money(i.lineTotal)+'</span></div>').join("");
-  return `<article class="bg-[#18181c] border border-white/10 rounded-xl p-4">
-   <div class="flex flex-wrap justify-between gap-3"><div><p class="font-bold gold">${safe(o.orderNumber||o.id)}</p><p class="text-xs text-zinc-400 mt-1">${safe(dateText(o.createdAt))}</p></div><strong class="text-xl">${money(o.total)}</strong></div>
-   <div class="border-t border-white/10 my-3 pt-3 space-y-1 text-sm">
-    <p><b>Customer:</b> ${safe(o.customerName)}</p><p><b>Email:</b> ${safe(o.email)}</p><p><b>Phone:</b> ${safe(o.phone)}</p><p><b>Fulfilment:</b> ${safe(o.fulfilment)}</p><p><b>Address / branch:</b> ${safe(o.address||"Not supplied")}</p><p><b>Notes:</b> ${safe(o.notes||"None")}</p>
-   </div><div class="border-t border-white/10 py-3"><p class="text-xs text-zinc-400 mb-2">ORDER ITEMS</p>${itemHTML}</div>
-   <div class="grid sm:grid-cols-2 gap-3 border-t border-white/10 pt-3">
-    <label class="text-xs text-zinc-400">Order status<select id="status-${safe(o.id)}" class="mt-1">${["Awaiting EFT","Paid","Processing","Dispatched","Collected","Cancelled"].map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></label>
-    <label class="text-xs text-zinc-400">Payment status<select id="payment-${safe(o.id)}" class="mt-1">${["Awaiting verification","Paid","Rejected"].map(s=>`<option value="${s}" ${o.paymentStatus===s?"selected":""}>${s}</option>`).join("")}</select></label>
-   </div><button data-save="${safe(o.id)}" class="w-full mt-3 bg-amber-400 hover:bg-amber-300 text-black font-bold py-3 rounded-xl">Save Order Updates</button>${o.paymentStatus==="Paid"?`<button data-receipt="${safe(o.id)}" class="w-full mt-2 bg-emerald-700 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl">Print / Download Paid Receipt</button>`:""}
-  </article>`;
+  const open=openOrders.has(o.id);
+  const itemsArr=Array.isArray(o.items)?o.items:[];
+  const itemHTML=itemsArr.map(i=>'<div class="flex justify-between gap-3 text-sm py-1.5"><span>'+safe(i.qty)+' × '+safe(i.model)+' <span class="faint">'+safe(i.spec)+'</span></span><span class="tabular-nums">'+money(i.lineTotal)+'</span></div>').join("");
+  const wa=waLink(o.phone,o.customerName,o.orderNumber);
+  const summary=itemsArr.length?itemsArr.map(i=>safe(i.model)).slice(0,2).join(", ")+(itemsArr.length>2?" +"+(itemsArr.length-2)+" more":""):"No items";
+  return `<article class="row order ${open?"open":""}" data-oid="${safe(o.id)}">
+   <button type="button" class="order-head" data-toggle="${safe(o.id)}" aria-expanded="${open}">
+    <div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><strong class="amber">${safe(o.orderNumber||o.id)}</strong>${statusBadge(o.status)}${o.paymentStatus==="Paid"?'<span class="badge b-green">Payment confirmed</span>':""}</div>
+     <p class="text-sm mt-1 truncate">${safe(o.customerName||"Customer")} <span class="faint">· ${summary}</span></p>
+     <p class="text-xs faint mt-0.5">${safe(dateText(o.createdAt))}</p></div>
+    <div class="flex items-start gap-3"><strong class="text-lg tabular-nums">${money(o.total)}</strong><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></div>
+   </button>
+   <div class="order-body ${open?"":"hidden"}">
+    <dl class="kv pt-4"><dt>Customer</dt><dd>${safe(o.customerName)}</dd><dt>Email</dt><dd>${o.email?'<a class="underline" href="mailto:'+safe(o.email)+'">'+safe(o.email)+'</a>':"—"}</dd><dt>Phone</dt><dd>${safe(o.phone||"—")}</dd><dt>Fulfilment</dt><dd>${safe(o.fulfilment||"—")}</dd><dt>Address / branch</dt><dd>${safe(o.address||"Not supplied")}</dd><dt>Notes</dt><dd>${safe(o.notes||"None")}</dd></dl>
+    <div class="border-t border-white/10 mt-4 pt-3"><p class="text-xs faint mb-1">Items</p>${itemHTML||'<p class="muted text-sm">No items recorded.</p>'}</div>
+    <div class="grid sm:grid-cols-2 gap-3 border-t border-white/10 mt-3 pt-4">
+     <label class="f">Order status<select id="status-${safe(o.id)}">${STATUSES.map(s=>`<option value="${s}" ${o.status===s?"selected":""}>${s}</option>`).join("")}</select></label>
+     <label class="f">Payment status<select id="payment-${safe(o.id)}">${["Awaiting verification","Paid","Rejected"].map(s=>`<option value="${s}" ${o.paymentStatus===s?"selected":""}>${s}</option>`).join("")}</select></label>
+    </div>
+    <div class="flex flex-wrap gap-2 mt-4"><button data-save="${safe(o.id)}" class="btn btn-primary flex-1">Save order updates</button>${wa?`<a href="${wa}" target="_blank" rel="noopener" class="btn">WhatsApp customer</a>`:""}${o.paymentStatus==="Paid"?`<button data-receipt="${safe(o.id)}" class="btn">Print receipt</button>`:""}</div>
+   </div></article>`;
  }).join("");
 }
 async function saveOrder(id){
- try{await db.collection("orders").doc(id).update({status:$("status-"+id).value,paymentStatus:$("payment-"+id).value});$("dashboardMessage").textContent="Order updated successfully.";}
- catch(e){$("dashboardMessage").textContent="Update failed: "+e.message;}
+ const btn=document.querySelector('[data-save="'+id+'"]');if(btn){btn.disabled=true;btn.textContent="Saving...";}
+ try{await db.collection("orders").doc(id).update({status:$("status-"+id).value,paymentStatus:$("payment-"+id).value});toast("Order updated.");}
+ catch(e){toast("Update failed: "+e.message,true);}
+ finally{const b=document.querySelector('[data-save="'+id+'"]');if(b){b.disabled=false;b.textContent="Save order updates";}}
 }
-$("orders").addEventListener("click",e=>{const b=e.target.closest("[data-save]"),r=e.target.closest("[data-receipt]");if(b)saveOrder(b.dataset.save);if(r){const order=allOrders.find(o=>o.id===r.dataset.receipt);printReceipt(order);}});
+$("orders").addEventListener("click",e=>{
+ const t=e.target.closest("[data-toggle]"),b=e.target.closest("[data-save]"),r=e.target.closest("[data-receipt]");
+ if(t){const id=t.dataset.toggle;openOrders.has(id)?openOrders.delete(id):openOrders.add(id);const card=t.closest(".order");card.classList.toggle("open",openOrders.has(id));card.querySelector(".order-body").classList.toggle("hidden",!openOrders.has(id));t.setAttribute("aria-expanded",openOrders.has(id));return;}
+ if(b)saveOrder(b.dataset.save);
+ if(r){const order=allOrders.find(o=>o.id===r.dataset.receipt);printReceipt(order);}
+});
+$("orderChips").addEventListener("click",e=>{const c=e.target.closest("[data-ofilter]");if(!c)return;orderFilter=c.dataset.ofilter;renderOrderChips();renderOrders();});
+$("kpiPending").style.cursor="pointer";$("kpiPending").addEventListener("click",()=>{orderFilter="Awaiting EFT";renderOrderChips();renderOrders();});
 $("search").addEventListener("input",renderOrders);
 $("refresh").addEventListener("click",listenOrders);
 
+/* CSV export */
+function csvCell(v){const s=String(v??"");return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function downloadCSV(name,rows){const blob=new Blob(["\ufeff"+rows.map(r=>r.map(csvCell).join(",")).join("\n")],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500);}
+$("exportOrders").addEventListener("click",()=>{
+ if(!allOrders.length){toast("There are no orders to export.",true);return;}
+ const rows=[["Order","Date","Customer","Email","Phone","Fulfilment","Address","Items","Total (R)","Order status","Payment status"]];
+ allOrders.forEach(o=>rows.push([o.orderNumber||o.id,o.createdAt&&o.createdAt.toDate?o.createdAt.toDate().toISOString():"",o.customerName,o.email,o.phone,o.fulfilment,o.address,(o.items||[]).map(i=>i.qty+"x "+i.model+" "+(i.spec||"")).join("; "),Number(o.total||0),o.status,o.paymentStatus]));
+ downloadCSV("geetech-orders-"+new Date().toISOString().slice(0,10)+".csv",rows);toast("Orders exported.");
+});
+$("exportProducts").addEventListener("click",()=>{
+ if(!allProducts.length){toast("There are no products to export.",true);return;}
+ const rows=[["Name","Specifications","Category","Condition","Price","Stock","Battery","Active"]];
+ allProducts.forEach(p=>rows.push([p.model,p.spec,p.category||"iphones",p.cond,p.price,Number(p.stockQty||0),p.batteryHealth,p.active===false?"No":"Yes"]));
+ downloadCSV("geetech-stock-"+new Date().toISOString().slice(0,10)+".csv",rows);toast("Stock exported.");
+});
+
+/* ORIGINAL 27-MODEL CATALOGUE (unchanged) */
 /* ORIGINAL 27-MODEL CATALOGUE FROM THE LIVE STOREFRONT SOURCE.
    Prices are retained only where the original HTML specified them. */
 const PREOWNED=["Full 30-point Geetech ZA lab check","Face ID verified","Charging cable included"];
@@ -294,49 +523,84 @@ async function importLegacyCatalogue(){
  finally{button.disabled=false;button.textContent="Import Existing 27 iPhones";}
 }
 $("importLegacyCatalogue").addEventListener("click",importLegacyCatalogue);
+$("importLegacyCatalogue").addEventListener("click",importLegacyCatalogue);
 
 /* INVENTORY */
+function stockState(p){const q=Number(p.stockQty||0);return q<=0?"out":q<=LOW_STOCK?"low":"ok";}
 function listenProducts(){
  if(unsubscribeProducts)unsubscribeProducts();
- $("products").innerHTML='<p class="text-zinc-400">Loading inventory...</p>';
+ $("products").innerHTML='<div class="skel"></div><div class="skel"></div>';
  unsubscribeProducts=db.collection("products").onSnapshot(s=>{
   allProducts=s.docs.map(d=>({id:d.id,...d.data()}));renderProducts();populateSpecialProducts($("specialProduct").value);
- },e=>{$("products").innerHTML='<p class="text-red-400">Inventory error: '+safe(e.message)+'</p>';});
+ },e=>{$("products").innerHTML='<p class="red">Inventory error: '+safe(e.message)+'</p>';});
+}
+function renderCatChips(){
+ const present=Object.keys(CATS).filter(k=>allProducts.some(p=>(p.category||"iphones")===k));
+ const n=k=>k==="all"?allProducts.length:allProducts.filter(p=>(p.category||"iphones")===k).length;
+ $("catChips").innerHTML=["all"].concat(present).map(k=>'<button type="button" class="chip '+(catFilter===k?"on":"")+'" data-cat="'+k+'" aria-pressed="'+(catFilter===k)+'">'+(k==="all"?"All":safe(CATS[k]))+' <small>'+n(k)+'</small></button>').join("")+(allProducts.some(p=>stockState(p)!=="ok")?'<button type="button" class="chip '+(catFilter==="low"?"on":"")+'" data-cat="low">Needs restocking <small>'+allProducts.filter(p=>stockState(p)!=="ok").length+'</small></button>':"");
 }
 function renderProducts(){
  const term=$("productSearch").value.toLowerCase().trim();
- const filtered=allProducts.filter(p=>(p.model||"").toLowerCase().includes(term)||(p.spec||"").toLowerCase().includes(term)).sort((a,b)=>(a.model||"").localeCompare(b.model||""));
+ const low=allProducts.filter(p=>stockState(p)!=="ok").length;
  $("productCount").textContent=allProducts.length;$("newCount").textContent=allProducts.filter(p=>p.cond==="brand-new").length;$("usedCount").textContent=allProducts.filter(p=>p.cond==="pre-owned").length;
- if(!filtered.length){$("products").innerHTML='<p class="text-zinc-400 py-5">No inventory products found. Add a product above or import your existing iPhone catalogue.</p>';return;}
- $("products").innerHTML=filtered.map(p=>`<article class="bg-[#18181c] border border-white/10 rounded-xl p-4">
-  <div class="flex gap-3 items-start">${p.img?`<img src="${safe(p.img)}" class="w-20 h-24 object-cover rounded-lg bg-white" onerror="this.style.display='none'">`:""}
-   <div class="flex-1 min-w-0"><div class="flex flex-wrap gap-2 items-center"><strong>${safe(p.model)}</strong><span class="text-xs rounded-full px-2 py-1 bg-sky-900 text-sky-200">${safe((p.category||"iphones").replace(/-/g," "))}</span><span class="text-xs rounded-full px-2 py-1 ${p.cond==="brand-new"?"bg-emerald-900 text-emerald-300":"bg-amber-900 text-amber-300"}">${p.cond==="brand-new"?"Brand New":"Pre-Owned"}</span>${p.active===false?'<span class="text-xs text-red-400">Inactive</span>':""}</div>
-    <p class="text-xs text-zinc-400 mt-1">${safe(p.spec)}</p><p class="text-amber-400 font-bold mt-2">${p.price?safe(p.price):"No price set"}</p><p class="text-xs text-zinc-400 mt-1">Stock: ${Number(p.stockQty||0)} · Battery: ${safe(p.batteryHealth||"Not specified")}</p>
-   </div>
-  </div><div class="flex flex-wrap gap-2 mt-4"><button data-edit="${safe(p.id)}" class="bg-amber-400 text-black font-bold px-4 py-2 rounded-lg text-sm">Edit</button><button data-delete="${safe(p.id)}" class="bg-red-900/60 text-red-200 px-4 py-2 rounded-lg text-sm">Delete</button></div>
- </article>`).join("");
+ $("lowCount").textContent=low;$("lowCount").className="v "+(low?"amber":"");$("kpiLow").classList.toggle("attn",low>0);
+ const nl=$("navLow");nl.textContent=low;nl.classList.toggle("hidden",!low);
+ renderCatChips();
+ const filtered=allProducts.filter(p=>{
+  if(catFilter==="low"&&stockState(p)==="ok")return false;
+  if(catFilter!=="all"&&catFilter!=="low"&&(p.category||"iphones")!==catFilter)return false;
+  return [p.model,p.spec,p.category].join(" ").toLowerCase().includes(term);
+ }).sort((a,b)=>(a.model||"").localeCompare(b.model||""));
+ if(!filtered.length){$("products").innerHTML='<div class="text-center py-10" style="grid-column:1/-1"><p class="font-semibold">No products found</p><p class="muted text-sm mt-1">Add a product, import the original iPhone catalogue, or change your filters.</p></div>';return;}
+ $("products").innerHTML=filtered.map(p=>{
+  const st=stockState(p),q=Number(p.stockQty||0);
+  const stock=st==="out"?'<span class="badge b-red">Out of stock</span>':st==="low"?'<span class="badge b-amber">Low · '+q+' left</span>':'<span class="badge b-grey">'+q+' in stock</span>';
+  return `<article class="card prod">
+  <div class="flex gap-3 items-start">${p.img?`<img src="${safe(p.img)}" alt="" loading="lazy" class="thumb" onerror="this.outerHTML='<div class=&quot;thumb-ph&quot;>No photo</div>'">`:'<div class="thumb-ph text-xs">No photo</div>'}
+   <div class="flex-1 min-w-0"><strong class="block truncate">${safe(p.model)}</strong><p class="text-xs muted mt-0.5">${safe(p.spec)}</p>
+    <p class="amber font-bold mt-2">${p.price?safe(p.price):'<span class="faint font-normal">No price set</span>'}</p>
+    <div class="flex flex-wrap gap-1.5 mt-2">${stock}<span class="badge ${p.cond==="brand-new"?"b-green":"b-amber"}">${p.cond==="brand-new"?"Brand-new":"Pre-owned"}</span>${p.active===false?'<span class="badge b-red">Hidden</span>':""}</div>
+    <p class="text-xs faint mt-2">${safe(CATS[p.category||"iphones"]||"")}${p.batteryHealth?" · Battery "+safe(p.batteryHealth):""}</p></div></div>
+  <div class="flex flex-wrap gap-2"><button data-edit="${safe(p.id)}" class="btn btn-primary btn-sm flex-1">Edit</button><button data-stock="${safe(p.id)}" data-d="-1" class="btn btn-sm" aria-label="Reduce stock by one">−1</button><button data-stock="${safe(p.id)}" data-d="1" class="btn btn-sm" aria-label="Add one to stock">+1</button><button data-delete="${safe(p.id)}" class="btn btn-danger btn-sm">Delete</button></div>
+  </article>`;}).join("");
 }
+function openForm(){$("formCard").classList.remove("hidden");}
+function closeForm(){resetProductForm();$("formCard").classList.add("hidden");}
+function updateImgPreview(){const v=$("img").value.trim(),im=$("imgPreview");if(!v){im.classList.add("hidden");return;}im.src=v;im.classList.remove("hidden");im.onerror=()=>im.classList.add("hidden");im.onload=()=>im.classList.remove("hidden");}
 function resetProductForm(){
  $("productForm").reset();$("productId").value="";$("category").value="iphones";$("stockQty").value="1";$("active").checked=true;$("featured").value="false";
- $("formTitle").textContent="Add New Product";$("saveProduct").textContent="Save Product";$("cancelEdit").classList.add("hidden");
+ $("formTitle").textContent="Add new product";$("saveProduct").textContent="Save product";$("cancelEdit").classList.add("hidden");$("productMessage").textContent="";updateImgPreview();
 }
 function editProduct(id){
  const p=allProducts.find(x=>x.id===id);if(!p)return;
+ openForm();
  $("productId").value=p.id;$("category").value=p.category||"iphones";$("cond").value=p.cond||"pre-owned";$("model").value=p.model||"";$("spec").value=p.spec||"";
  $("price").value=String(p.price||"").replace(/[^\d.]/g,"");$("stockQty").value=Number(p.stockQty||0);$("batteryHealth").value=p.batteryHealth||"";
  $("badge").value=p.badge||"";$("label").value=p.label||"";$("img").value=p.img||"";$("desc").value=p.desc||"";
  $("conditionNotes").value=p.conditionNotes||"";$("points").value=Array.isArray(p.points)?p.points.join("\n"):"";$("yoco").value=p.yoco||"";
  $("shape").value=p.shape||"single";$("featured").value=String(!!p.featured);$("active").checked=p.active!==false;
- $("formTitle").textContent="Edit Product";$("saveProduct").textContent="Update Product";$("cancelEdit").classList.remove("hidden");
- $("productMessage").textContent="Editing "+p.model;$("productForm").scrollIntoView({behavior:"smooth",block:"start"});
+ $("formTitle").textContent="Edit product";$("saveProduct").textContent="Update product";$("cancelEdit").classList.remove("hidden");
+ $("productMessage").textContent="Editing "+p.model;updateImgPreview();$("formCard").scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function deleteProduct(id){
- const p=allProducts.find(x=>x.id===id);if(!p||!confirm("Delete "+p.model+" from your inventory? This cannot be undone."))return;
- try{await db.collection("products").doc(id).delete();$("productMessage").textContent="Product deleted successfully.";}
- catch(e){$("productMessage").textContent="Delete failed: "+e.message;}
+ const p=allProducts.find(x=>x.id===id);if(!p)return;
+ if(!await confirmBox("Delete "+p.model+"?","This removes it from your inventory and cannot be undone.","Delete product"))return;
+ try{await db.collection("products").doc(id).delete();toast("Product deleted.");}
+ catch(e){toast("Delete failed: "+e.message,true);}
 }
-$("products").addEventListener("click",e=>{const a=e.target.closest("[data-edit]"),d=e.target.closest("[data-delete]");if(a)editProduct(a.dataset.edit);if(d)deleteProduct(d.dataset.delete);});
-$("productSearch").addEventListener("input",renderProducts);$("refreshProducts").addEventListener("click",listenProducts);$("cancelEdit").addEventListener("click",resetProductForm);
+async function adjustStock(id,d){
+ const p=allProducts.find(x=>x.id===id);if(!p)return;
+ const next=Math.max(0,Number(p.stockQty||0)+d);
+ try{await db.collection("products").doc(id).update({stockQty:next,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}
+ catch(e){toast("Could not change stock: "+e.message,true);}
+}
+$("products").addEventListener("click",e=>{const a=e.target.closest("[data-edit]"),d=e.target.closest("[data-delete]"),s=e.target.closest("[data-stock]");if(a)editProduct(a.dataset.edit);if(d)deleteProduct(d.dataset.delete);if(s)adjustStock(s.dataset.stock,Number(s.dataset.d));});
+$("catChips").addEventListener("click",e=>{const c=e.target.closest("[data-cat]");if(!c)return;catFilter=c.dataset.cat;renderProducts();});
+$("kpiLow").style.cursor="pointer";$("kpiLow").addEventListener("click",()=>{catFilter="low";renderProducts();});
+$("productSearch").addEventListener("input",renderProducts);$("refreshProducts").addEventListener("click",listenProducts);
+$("cancelEdit").addEventListener("click",closeForm);$("closeForm").addEventListener("click",closeForm);
+$("newProductBtn").addEventListener("click",()=>{resetProductForm();openForm();$("formCard").scrollIntoView({behavior:"smooth",block:"start"});$("model").focus();});
+$("img").addEventListener("input",updateImgPreview);
 $("productForm").addEventListener("submit",async e=>{
  e.preventDefault();const id=$("productId").value,numericPrice=$("price").value.trim();
  const product={
@@ -347,15 +611,15 @@ $("productForm").addEventListener("submit",async e=>{
   featured:$("featured").value==="true",stockQty:Number($("stockQty").value),batteryHealth:$("batteryHealth").value.trim(),
   conditionNotes:$("conditionNotes").value.trim(),active:$("active").checked,updatedAt:firebase.firestore.FieldValue.serverTimestamp()
  };
- if(!product.model||!product.spec){$("productMessage").textContent="Please enter the product name and specifications.";return;}
- if(numericPrice&&(!Number.isFinite(Number(numericPrice))||Number(numericPrice)<0)){$("productMessage").textContent="Please enter a valid price.";return;}
+ if(!product.model||!product.spec){toast("Enter the product name and specifications.",true);return;}
+ if(numericPrice&&(!Number.isFinite(Number(numericPrice))||Number(numericPrice)<0)){toast("Enter a valid price.",true);return;}
  try{
   $("saveProduct").disabled=true;$("saveProduct").textContent="Saving...";
-  if(id){await db.collection("products").doc(id).update(product);$("productMessage").textContent="Product updated successfully!";}
-  else{product.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection("products").add(product);$("productMessage").textContent="New product added successfully!";}
-  resetProductForm();
- }catch(e){$("productMessage").textContent="Could not save product: "+e.message;}
- finally{$("saveProduct").disabled=false;$("saveProduct").textContent=$("productId").value?"Update Product":"Save Product";}
+  if(id){await db.collection("products").doc(id).update(product);toast("Product updated.");}
+  else{product.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection("products").add(product);toast("Product added.");}
+  closeForm();
+ }catch(e){toast("Could not save product: "+e.message,true);}
+ finally{$("saveProduct").disabled=false;$("saveProduct").textContent=$("productId").value?"Update product":"Save product";}
 });
 
 /* HOMEPAGE SPECIALS */
@@ -363,37 +627,80 @@ function toLocalInput(date){const d=new Date(date.getTime()-date.getTimezoneOffs
 function dateValue(v){return v&&v.toDate?v.toDate():null;}
 function listenSpecials(){
  if(unsubscribeSpecials)unsubscribeSpecials();
- $("specialsList").innerHTML='<p class="text-zinc-400">Loading specials...</p>';
- unsubscribeSpecials=db.collection("homepageSpecials").onSnapshot(s=>{allSpecials=s.docs.map(d=>({id:d.id,...d.data()}));renderSpecials();},e=>{$("specialsList").innerHTML='<p class="text-red-400">Could not load specials: '+safe(e.message)+'</p>';});
+ $("specialsList").innerHTML='<div class="skel"></div>';
+ unsubscribeSpecials=db.collection("homepageSpecials").onSnapshot(s=>{allSpecials=s.docs.map(d=>({id:d.id,...d.data()}));renderSpecials();},e=>{$("specialsList").innerHTML='<p class="red">Could not load specials: '+safe(e.message)+'</p>';});
 }
 function populateSpecialProducts(selected){
- const available=allProducts.filter(p=>p.active!==false);
- $("specialProduct").innerHTML='<option value="">Select an iPhone...</option>'+available.map(p=>'<option value="'+safe(p.id)+'" '+(p.id===selected?'selected':'')+'>'+safe(p.model)+' — '+safe(p.spec)+' ('+safe(p.price||'No regular price')+')</option>').join("");
+ const available=allProducts.filter(p=>p.active!==false).sort((a,b)=>(a.model||"").localeCompare(b.model||""));
+ $("specialProduct").innerHTML='<option value="">Select a product...</option>'+available.map(p=>'<option value="'+safe(p.id)+'" '+(p.id===selected?'selected':'')+'>'+safe(p.model)+' — '+safe(p.spec)+' ('+safe(p.price||'No regular price')+')</option>').join("");
 }
 function specialStatus(s){const now=Date.now(),start=dateValue(s.startAt),end=dateValue(s.endAt);if(s.active===false)return "Paused";if(start&&now<start.getTime())return "Scheduled";if(end&&now>end.getTime())return "Expired";return "Live";}
 function renderSpecials(){
  populateSpecialProducts($("specialProduct").value);
- if(!allSpecials.length){$("specialsList").innerHTML='<p class="text-zinc-400 py-4">No homepage specials yet. Choose an iPhone above to create your first offer.</p>';return;}
- const sorted=allSpecials.slice().sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0));
- $("specialsList").innerHTML=sorted.map(s=>{const status=specialStatus(s),start=dateValue(s.startAt),end=dateValue(s.endAt);const colour=status==="Live"?"text-emerald-300 bg-emerald-900/40":status==="Scheduled"?"text-amber-300 bg-amber-900/40":"text-zinc-300 bg-zinc-700/60";return `<article class="bg-[#18181c] border border-white/10 rounded-xl p-4"><div class="flex flex-wrap justify-between gap-3"><div><div class="font-bold">${safe(s.model||"iPhone")}</div><div class="text-xs text-zinc-400 mt-1">${safe(s.spec||"")}</div><div class="text-sm mt-2"><span class="line-through text-zinc-500">${safe(s.normalPrice||"Regular price")}</span> <strong class="text-emerald-300">${money(s.specialPrice)}</strong></div><div class="text-xs text-amber-300 mt-1">${safe(s.label||"SPECIAL TODAY")}</div></div><span class="self-start rounded-full px-3 py-1 text-xs ${colour}">${status}</span></div><p class="text-xs text-zinc-500 mt-3">Starts: ${start?start.toLocaleString("en-ZA"):"Immediately"} · Ends: ${end?end.toLocaleString("en-ZA"):"Not set"}</p><div class="flex flex-wrap gap-2 mt-3"><button data-special-edit="${safe(s.id)}" class="bg-amber-400 text-black font-bold px-4 py-2 rounded-lg text-sm">Edit</button><button data-special-toggle="${safe(s.id)}" class="bg-white/10 px-4 py-2 rounded-lg text-sm">${s.active===false?"Enable":"Pause"}</button><button data-special-delete="${safe(s.id)}" class="bg-red-900/60 text-red-200 px-4 py-2 rounded-lg text-sm">Delete</button></div></article>`;}).join("");
+ if(!allSpecials.length){$("specialsList").innerHTML='<div class="text-center py-8"><p class="font-semibold">No specials yet</p><p class="muted text-sm mt-1">Choose a product above to create your first offer.</p></div>';return;}
+ const order={Live:0,Scheduled:1,Paused:2,Expired:3};
+ const sorted=allSpecials.slice().sort((a,b)=>(order[specialStatus(a)]-order[specialStatus(b)])||(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0));
+ $("specialsList").innerHTML=sorted.map(s=>{
+  const status=specialStatus(s),start=dateValue(s.startAt),end=dateValue(s.endAt);
+  const cls=status==="Live"?"b-green":status==="Scheduled"?"b-amber":"b-grey";
+  const normal=priceNum(s.normalPrice),save=normal&&Number(s.specialPrice)<normal?Math.round((1-Number(s.specialPrice)/normal)*100):0;
+  return `<article class="row p-4"><div class="flex flex-wrap justify-between gap-3"><div class="min-w-0"><div class="font-bold">${safe(s.model||"Product")}</div><div class="text-xs muted mt-0.5">${safe(s.spec||"")}</div><div class="text-sm mt-2"><span class="line-through faint">${safe(s.normalPrice||"Regular price")}</span> <strong class="green">${money(s.specialPrice)}</strong>${save?` <span class="badge b-green" style="padding:1px 8px">${save}% off</span>`:""}</div><div class="text-xs amber mt-1">${safe(s.label||"SPECIAL TODAY")}</div></div><span class="badge ${cls} self-start">${status}</span></div>
+  <p class="text-xs faint mt-3">${start?start.toLocaleString("en-ZA",{dateStyle:"medium",timeStyle:"short"}):"Immediately"} → ${end?end.toLocaleString("en-ZA",{dateStyle:"medium",timeStyle:"short"}):"No end set"}</p>
+  <div class="flex flex-wrap gap-2 mt-3"><button data-special-edit="${safe(s.id)}" class="btn btn-primary btn-sm">Edit</button><button data-special-toggle="${safe(s.id)}" class="btn btn-sm">${s.active===false?"Resume":"Pause"}</button><button data-special-delete="${safe(s.id)}" class="btn btn-danger btn-sm">Delete</button></div></article>`;}).join("");
 }
-function resetSpecialForm(){$("specialForm").reset();$("specialId").value="";$("specialLabel").value="SPECIAL TODAY";$("specialOrder").value="1";const now=new Date(),end=new Date(now.getTime()+24*60*60*1000);$("specialStart").value=toLocalInput(now);$("specialEnd").value=toLocalInput(end);$("specialFormTitle").textContent="Create a Homepage Special";$("saveSpecial").textContent="Publish Special";$("cancelSpecialEdit").classList.add("hidden");populateSpecialProducts("");}
-function editSpecial(id){const s=allSpecials.find(x=>x.id===id);if(!s)return;$("specialId").value=s.id;populateSpecialProducts(s.productId);$("specialPrice").value=Number(s.specialPrice||0);$("specialLabel").value=s.label||"SPECIAL TODAY";$("specialStart").value=toLocalInput(dateValue(s.startAt)||new Date());$("specialEnd").value=toLocalInput(dateValue(s.endAt)||new Date(Date.now()+86400000));$("specialOrder").value=Number(s.sortOrder||1);$("specialFormTitle").textContent="Edit Homepage Special";$("saveSpecial").textContent="Save Changes";$("cancelSpecialEdit").classList.remove("hidden");$("specialForm").scrollIntoView({behavior:"smooth",block:"start"});}
-$("specialForm").addEventListener("submit",async e=>{e.preventDefault();const product=allProducts.find(p=>p.id===$("specialProduct").value);if(!product){$("specialMessage").textContent="Please select an iPhone from your inventory.";return;}const price=Number($("specialPrice").value),normal=Number(String(product.price||"").replace(/[^0-9.]/g,""));const start=new Date($("specialStart").value),end=new Date($("specialEnd").value);if(!Number.isFinite(price)||price<=0){$("specialMessage").textContent="Enter a valid special price.";return;}if(normal&&price>=normal){$("specialMessage").textContent="The special price must be lower than the normal selling price ("+money(normal)+").";return;}if(!$("specialStart").value||!$("specialEnd").value||!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){$("specialMessage").textContent="Choose a valid start and end time. The end must be after the start.";return;}const id=$("specialId").value;const data={productId:product.id,model:product.model,spec:product.spec,cond:product.cond||"pre-owned",img:product.img||"",normalPrice:product.price||"",specialPrice:price,label:$("specialLabel").value.trim()||"SPECIAL TODAY",startAt:firebase.firestore.Timestamp.fromDate(start),endAt:firebase.firestore.Timestamp.fromDate(end),sortOrder:Number($("specialOrder").value)||0,active:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};try{$("saveSpecial").disabled=true;$("specialMessage").textContent="Publishing...";if(id)await db.collection("homepageSpecials").doc(id).update(data);else{data.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection("homepageSpecials").doc("special_"+product.id).set(data);}$("specialMessage").textContent="Special saved. The website will update automatically.";resetSpecialForm();}catch(err){$("specialMessage").textContent="Could not save special: "+err.message;}finally{$("saveSpecial").disabled=false;}});
-$("specialsList").addEventListener("click",async e=>{const edit=e.target.closest("[data-special-edit]"),toggle=e.target.closest("[data-special-toggle]"),del=e.target.closest("[data-special-delete]");if(edit){editSpecial(edit.dataset.specialEdit);return;}try{if(toggle){const s=allSpecials.find(x=>x.id===toggle.dataset.specialToggle);if(s)await db.collection("homepageSpecials").doc(s.id).update({active:s.active===false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}if(del&&confirm("Delete this homepage special?"))await db.collection("homepageSpecials").doc(del.dataset.specialDelete).delete();}catch(err){$("specialMessage").textContent="Could not update special: "+err.message;}});
+function updateSpecialPreview(){
+ const p=allProducts.find(x=>x.id===$("specialProduct").value),box=$("specialPreview"),price=Number($("specialPrice").value);
+ if(!p){box.classList.add("hidden");return;}
+ const normal=priceNum(p.price);box.classList.remove("hidden");
+ let h='<span class="muted">Regular price:</span> <strong>'+safe(p.price||"not set")+'</strong>';
+ if(price>0){h+=' &nbsp;<span class="muted">Special:</span> <strong class="green">'+money(price)+'</strong>';if(normal&&price<normal)h+=' <span class="badge b-green" style="padding:1px 8px">'+Math.round((1-price/normal)*100)+'% off</span>';else if(normal&&price>=normal)h+=' <span class="red">Must be lower than the regular price</span>';}
+ box.innerHTML=h;
+}
+function resetSpecialForm(){$("specialForm").reset();$("specialId").value="";$("specialLabel").value="SPECIAL TODAY";$("specialOrder").value="1";const now=new Date(),end=new Date(now.getTime()+24*60*60*1000);$("specialStart").value=toLocalInput(now);$("specialEnd").value=toLocalInput(end);$("specialFormTitle").textContent="Create a homepage special";$("saveSpecial").textContent="Publish special";$("cancelSpecialEdit").classList.add("hidden");$("specialMessage").textContent="";populateSpecialProducts("");updateSpecialPreview();}
+function editSpecial(id){const s=allSpecials.find(x=>x.id===id);if(!s)return;$("specialId").value=s.id;populateSpecialProducts(s.productId);$("specialPrice").value=Number(s.specialPrice||0);$("specialLabel").value=s.label||"SPECIAL TODAY";$("specialStart").value=toLocalInput(dateValue(s.startAt)||new Date());$("specialEnd").value=toLocalInput(dateValue(s.endAt)||new Date(Date.now()+86400000));$("specialOrder").value=Number(s.sortOrder||1);$("specialFormTitle").textContent="Edit homepage special";$("saveSpecial").textContent="Save changes";$("cancelSpecialEdit").classList.remove("hidden");updateSpecialPreview();$("specialForm").scrollIntoView({behavior:"smooth",block:"start"});}
+$("specialForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const product=allProducts.find(p=>p.id===$("specialProduct").value);
+ if(!product){toast("Select a product from your inventory.",true);return;}
+ const price=Number($("specialPrice").value),normal=priceNum(product.price);
+ const start=new Date($("specialStart").value),end=new Date($("specialEnd").value);
+ if(!Number.isFinite(price)||price<=0){toast("Enter a valid special price.",true);return;}
+ if(normal&&price>=normal){toast("The special price must be lower than the regular price ("+money(normal)+").",true);return;}
+ if(!$("specialStart").value||!$("specialEnd").value||!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){toast("Choose a start and end time. The end must be after the start.",true);return;}
+ const id=$("specialId").value;
+ const data={productId:product.id,model:product.model,spec:product.spec,cond:product.cond||"pre-owned",img:product.img||"",normalPrice:product.price||"",specialPrice:price,label:$("specialLabel").value.trim()||"SPECIAL TODAY",startAt:firebase.firestore.Timestamp.fromDate(start),endAt:firebase.firestore.Timestamp.fromDate(end),sortOrder:Number($("specialOrder").value)||0,active:true,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+ try{
+  $("saveSpecial").disabled=true;$("saveSpecial").textContent="Publishing...";
+  if(id)await db.collection("homepageSpecials").doc(id).update(data);
+  else{data.createdAt=firebase.firestore.FieldValue.serverTimestamp();await db.collection("homepageSpecials").doc("special_"+product.id).set(data);}
+  toast("Special published. The website updates automatically.");resetSpecialForm();
+ }catch(err){toast("Could not save special: "+err.message,true);}
+ finally{$("saveSpecial").disabled=false;if(!$("specialId").value)$("saveSpecial").textContent="Publish special";}
+});
+$("specialsList").addEventListener("click",async e=>{
+ const edit=e.target.closest("[data-special-edit]"),toggle=e.target.closest("[data-special-toggle]"),del=e.target.closest("[data-special-delete]");
+ if(edit){editSpecial(edit.dataset.specialEdit);return;}
+ try{
+  if(toggle){const s=allSpecials.find(x=>x.id===toggle.dataset.specialToggle);if(s){await db.collection("homepageSpecials").doc(s.id).update({active:s.active===false,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});toast(s.active===false?"Special resumed.":"Special paused.");}}
+  if(del){const s=allSpecials.find(x=>x.id===del.dataset.specialDelete);if(await confirmBox("Delete this special?",(s&&s.model?s.model+" will stop showing on the homepage.":"It will stop showing on the homepage."),"Delete special")){await db.collection("homepageSpecials").doc(del.dataset.specialDelete).delete();toast("Special deleted.");}}
+ }catch(err){toast("Could not update special: "+err.message,true);}
+});
 $("cancelSpecialEdit").addEventListener("click",resetSpecialForm);$("refreshSpecials").addEventListener("click",listenSpecials);
-$("specialProduct").addEventListener("change",()=>{const p=allProducts.find(x=>x.id===$("specialProduct").value);if(p&&p.price&&!$("specialPrice").value){$("specialPrice").placeholder="Regular price: "+p.price;}});
+$("specialProduct").addEventListener("change",()=>{const p=allProducts.find(x=>x.id===$("specialProduct").value);if(p&&p.price)$("specialPrice").placeholder="Regular price: "+p.price;updateSpecialPreview();});
+$("specialPrice").addEventListener("input",updateSpecialPreview);
 resetSpecialForm();
 
 /* AUTHENTICATION */
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in...";try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);}catch(err){$("loginError").textContent=err.message;}});
 $("google").addEventListener("click",async()=>{try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());}catch(e){$("loginError").textContent=e.message;}});
-$("logout").addEventListener("click",()=>{stopListening();auth.signOut();});
+const doLogout=()=>{stopListening();auth.signOut();};
+$("logout").addEventListener("click",doLogout);$("logoutM").addEventListener("click",doLogout);
 auth.onAuthStateChanged(async user=>{
  stopListening();if(!user){showLogin("");return;}
  await user.reload();const current=auth.currentUser;
  if(!current||current.email!==ADMIN_EMAIL||!current.emailVerified){await auth.signOut();showLogin("Access denied. Sign in with the verified Geetech ZA admin account.");return;}
  showDashboard(current);
+ const h=(location.hash||"").slice(1);if(TITLES[h])setTab(h);
 });
 })();
 </script>
