@@ -13,6 +13,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
 <style>
 :root{
  --bg:#0c0d10;--surface:#14161b;--raised:#1b1e25;--line:#262a33;--line2:#343945;
@@ -115,6 +116,42 @@ label.f>input,label.f>select,label.f>textarea{margin-top:6px;color:var(--text);f
 .hint{font-size:12px;color:var(--faint);margin-top:6px}
 .sec-title{font-size:22px;font-weight:700;letter-spacing:-.01em}
 
+
+/* photos */
+.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.photo-tile{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#fff;border:1px solid var(--line2)}
+.photo-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-main{position:absolute;top:6px;left:6px;background:var(--amber);color:var(--amber-ink);font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}
+.photo-actions{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:1px;background:rgba(12,13,16,.86)}
+.photo-actions button{color:#fff;font-size:12px;font-weight:600;min-height:34px;padding:0 6px}
+.photo-actions button:hover{background:rgba(255,255,255,.14)}
+.photo-actions button[data-pdel]{color:#ff9a9a}
+.photo-prog{position:absolute;inset:0;background:var(--raised);display:grid;place-items:center;color:var(--text);font-weight:600;font-size:13px}
+.photo-prog i{position:absolute;left:0;bottom:0;height:4px;background:var(--amber)}
+.photo-empty{grid-column:1/-1;border:1.5px dashed var(--line2);border-radius:12px;padding:22px;text-align:center;color:var(--muted);font-size:14px}
+/* ticker preview */
+.tick-prev{overflow:hidden;white-space:nowrap;background:#111114;border:1px solid var(--line);border-radius:10px;padding:10px 0;font-size:13px}
+.tick-prev .tr{display:inline-flex;width:max-content;animation:tp var(--tp-dur,24s) linear infinite}
+.tick-prev .tr>div{display:flex;align-items:center;gap:32px;padding:0 16px}
+.tick-prev .sep{color:rgba(245,158,11,.45)}
+@keyframes tp{to{transform:translateX(-50%)}}
+.sale-prev{border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.sale-prev .gt-sale-in{padding:clamp(22px,4vw,36px) 16px}
+.sale-prev .gt-sale-h{font-size:clamp(1.8rem,6vw,3.4rem)}
+.sale-prev .gt-sale-s{font-size:1rem}
+
+.gt-sale{position:relative;overflow:hidden;text-align:center;color:var(--gt-fg);background:var(--gt-bg);border-bottom:1px solid rgba(255,255,255,.12)}
+.gt-sale::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.06) 0 14px,transparent 14px 28px);pointer-events:none}
+.gt-sale-in{position:relative;max-width:1100px;margin:0 auto;padding:clamp(28px,6vw,64px) 20px;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2vw,18px)}
+.gt-sale-h{margin:0;font-weight:900;text-transform:uppercase;letter-spacing:-.025em;line-height:.98;font-size:clamp(2.4rem,9vw,6rem);text-wrap:balance}
+.gt-sale-s{margin:0;font-weight:600;font-size:clamp(1.05rem,2.6vw,1.6rem);line-height:1.3;max-width:34ch;text-wrap:balance;opacity:.95}
+.gt-sale-cd{font-variant-numeric:tabular-nums;font-weight:800;font-size:clamp(1.1rem,3vw,1.7rem);letter-spacing:.02em;background:rgba(0,0,0,.28);padding:8px 18px;border-radius:12px}
+.gt-sale-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 32px;border-radius:99px;font-weight:800;font-size:1.05rem;background:var(--gt-btn);color:var(--gt-btn-fg);text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.3);transition:transform .15s}
+.gt-sale-btn:hover{transform:translateY(-2px)}
+.gt-sale-btn:focus-visible{outline:3px solid var(--gt-fg);outline-offset:3px}
+.gt-sale-red{--gt-bg:linear-gradient(135deg,#d11a1a,#7a0c0c);--gt-fg:#fff;--gt-btn:#fff;--gt-btn-fg:#7a0c0c}
+.gt-sale-gold{--gt-bg:linear-gradient(135deg,#fcd34d,#f59e0b);--gt-fg:#1a1204;--gt-btn:#1a1204;--gt-btn-fg:#fcd34d}
+.gt-sale-green{--gt-bg:linear-gradient(135deg,#059669,#064e3b);--gt-fg:#fff;--gt-btn:#fff;--gt-btn-fg:#064e3b}
 /* mobile */
 @media (max-width:900px){
  .shell{display:block}
@@ -165,6 +202,7 @@ label.f>input,label.f>select,label.f>textarea{margin-top:6px;color:var(--text);f
     <button data-tab="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg><span>Orders</span><span id="navPending" class="count hidden">0</span></button>
     <button data-tab="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg><span>Inventory</span><span id="navLow" class="count hidden">0</span></button>
     <button data-tab="specials"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8zM7 7h.01"/></svg><span>Specials</span></button>
+    <button data-tab="storefront"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6"/></svg><span>Storefront</span><span id="navSale" class="count hidden">Live</span></button>
    </nav>
    <div class="side-foot">
     <p id="welcome" class="text-xs muted break-all"></p>
@@ -233,8 +271,14 @@ label.f>input,label.f>select,label.f>textarea{margin-top:6px;color:var(--text);f
        <label class="f">Yoco payment link (optional)<input id="yoco" type="url" placeholder="https://pay.yoco.com/..."></label>
       </div>
       <div>
-       <label class="f">Photo URL<input id="img" type="url" placeholder="https://geetech.online/iphone%2013.jpg"></label>
-       <div class="flex items-center gap-3 mt-2"><img id="imgPreview" alt="" class="thumb hidden"><p class="hint !mt-0">Paste a full image link from your website or another image host. A preview appears here.</p></div>
+       <div class="flex items-center justify-between gap-3"><span class="text-sm muted font-medium">Photos</span><span id="photoCount" class="text-xs faint">0 of 8</span></div>
+       <div id="photoGrid" class="photo-grid mt-2"></div>
+       <input id="photoFiles" type="file" accept="image/*" multiple class="hidden">
+       <div class="flex flex-wrap gap-2 mt-3">
+        <button type="button" id="addPhotos" class="btn btn-sm">Upload photos</button>
+        <div class="flex gap-2 flex-1" style="min-width:220px"><input id="photoUrl" type="url" placeholder="Or paste an image link" style="min-height:36px"><button type="button" id="addPhotoUrl" class="btn btn-sm">Add link</button></div>
+       </div>
+       <p class="hint">The first photo is the main one shown in the store. Photos are resized automatically before uploading. Use Make main to reorder.</p>
       </div>
       <label class="f">Description<textarea id="desc" placeholder="Describe this product..."></textarea></label>
       <label class="f">Condition and repair notes<textarea id="conditionNotes" placeholder="e.g. No repairs, Face ID working, minor scratches"></textarea></label>
@@ -287,6 +331,41 @@ label.f>input,label.f>select,label.f>textarea{margin-top:6px;color:var(--text);f
     </section>
    </section>
 
+   <!-- STOREFRONT -->
+   <section id="storefrontTab" class="hidden space-y-5">
+    <div><h2 class="sec-title">Storefront</h2><p class="muted text-sm mt-1">Control the sale banner and the scrolling messages on your website. Changes appear within a few seconds.</p></div>
+
+    <section class="card p-4 sm:p-5 space-y-4">
+     <div class="flex flex-wrap items-start justify-between gap-3"><div><h3 class="text-lg font-bold">Sale banner</h3><p class="muted text-xs mt-1">A big, bold banner at the top of your homepage, for sales like Black Friday.</p></div><span id="saleStatus" class="badge b-grey">Off</span></div>
+     <label class="flex items-center gap-3 text-sm"><input id="saleEnabled" type="checkbox">Show the sale banner on the website</label>
+     <div class="grid sm:grid-cols-2 gap-4">
+      <label class="f sm:col-span-2">Headline<input id="saleHeadline" maxlength="50" placeholder="e.g. Black Friday Sale"></label>
+      <label class="f sm:col-span-2">Message<input id="saleSub" maxlength="120" placeholder="e.g. Up to R1,000 off pre-owned iPhones. This weekend only."></label>
+      <label class="f">Button text<input id="saleCtaText" maxlength="24" placeholder="e.g. Shop the sale"></label>
+      <label class="f">Button goes to<select id="saleLinkType"><option value="#catalog">Product catalogue</option><option value="#gift-guide">Gift guide</option><option value="https://wa.me/27764533222">WhatsApp chat</option><option value="custom">Another link...</option></select></label>
+      <label id="saleCustomWrap" class="f sm:col-span-2 hidden">Custom link<input id="saleLinkCustom" placeholder="https://..."></label>
+      <label class="f">Colour<select id="saleTheme"><option value="red">Red</option><option value="gold">Gold</option><option value="green">Green</option></select></label>
+      <span></span>
+      <label class="f">Show from (optional)<input id="saleStart" type="datetime-local"></label>
+      <label class="f">Hide after (optional)<input id="saleEnd" type="datetime-local"></label>
+     </div>
+     <label class="flex items-center gap-3 text-sm"><input id="saleCountdown" type="checkbox">Show a countdown to the end time</label>
+     <div><p class="text-xs faint mb-2">Preview</p><div id="salePreview" class="sale-prev"></div></div>
+     <div class="flex flex-wrap gap-3"><button id="saleSave" type="button" class="btn btn-primary flex-1">Save sale banner</button><button id="saleDiscard" type="button" class="btn">Discard changes</button></div>
+    </section>
+
+    <section class="card p-4 sm:p-5 space-y-4">
+     <div><h3 class="text-lg font-bold">Scrolling messages</h3><p class="muted text-xs mt-1">The moving text at the very top of your website. Your messages replace the default ones.</p></div>
+     <label class="flex items-center gap-3 text-sm"><input id="tickEnabled" type="checkbox">Use my messages (turn off to go back to the default messages)</label>
+     <label class="flex items-center gap-3 text-sm"><input id="tickGift" type="checkbox" checked>Start with the live gift-guide prices</label>
+     <label class="f" style="max-width:240px">Scroll speed<select id="tickSpeed"><option value="slow">Slow</option><option value="normal" selected>Normal</option><option value="fast">Fast</option></select></label>
+     <div id="tickList" class="space-y-3"></div>
+     <button id="tickAdd" type="button" class="btn btn-sm">Add message</button>
+     <div><p class="text-xs faint mb-2">Preview</p><div id="tickPreview" class="tick-prev"></div></div>
+     <div class="flex flex-wrap gap-3"><button id="tickSave" type="button" class="btn btn-primary flex-1">Save messages</button><button id="tickDiscard" type="button" class="btn">Discard changes</button></div>
+    </section>
+   </section>
+
    <p id="dashboardMessage" class="hidden"></p>
   </main>
  </div>
@@ -316,7 +395,7 @@ const firebaseConfig={
 const ADMIN_EMAIL="given.ngomane24@gmail.com";
 const LOW_STOCK=2;
 firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth(),db=firebase.firestore();
+const auth=firebase.auth(),db=firebase.firestore(),storage=firebase.storage();
 const $=id=>document.getElementById(id);
 let unsubscribeOrders=null,unsubscribeProducts=null,unsubscribeSpecials=null,allOrders=[],allProducts=[],allSpecials=[];
 let orderFilter="all",catFilter="all",openOrders=new Set();
@@ -336,6 +415,16 @@ function confirmBox(title,body,yes){return new Promise(res=>{$("confirmTitle").t
  const esc=e=>{if(e.key==="Escape")done(false);};document.addEventListener("keydown",esc);
  $("confirmYes").onclick=()=>done(true);$("confirmNo").onclick=()=>done(false);});}
 
+/* SHARED SALE BANNER HELPERS */
+function gtEsc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function gtLinkOk(l){l=String(l||"").trim();return /^(https?:\/\/|#|\/|[\w\-]+\.html(#.*)?$)/i.test(l)?l:"";}
+function gtCountdown(endMs){var s=Math.floor((endMs-Date.now())/1000);if(!(s>0))return "";var d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return (d?d+"d ":"")+("0"+h).slice(-2)+"h "+("0"+m).slice(-2)+"m "+("0"+x).slice(-2)+"s";}
+function gtSaleHTML(c,cd){
+ var theme=["gold","red","green"].indexOf(c.theme)>=0?c.theme:"red",link=gtLinkOk(c.ctaLink);
+ var btn=(c.ctaText&&link)?'<a class="gt-sale-btn" href="'+gtEsc(link)+'"'+(/^https?:/i.test(link)?' target="_blank" rel="noopener"':'')+'>'+gtEsc(c.ctaText)+'</a>':"";
+ return '<section class="gt-sale gt-sale-'+theme+'" aria-label="Sale"><div class="gt-sale-in"><h2 class="gt-sale-h font-display">'+gtEsc(c.headline||"Your headline")+'</h2>'+(c.subheadline?'<p class="gt-sale-s">'+gtEsc(c.subheadline)+'</p>':"")+(cd?'<div class="gt-sale-cd" data-gt-cd>'+gtEsc(cd)+'</div>':"")+btn+'</div></section>';
+}
+
 /* RECEIPT (unchanged) */
 function printReceipt(o){
  if(!o||o.paymentStatus!=="Paid"){alert("A receipt is available only after payment has been confirmed.");return;}
@@ -348,14 +437,14 @@ function printReceipt(o){
 }
 
 function showLogin(m){$("login").classList.remove("hidden");$("dashboard").classList.add("hidden");$("loginError").textContent=m||"";}
-function showDashboard(u){$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent=u.email;listenOrders();listenProducts();listenSpecials();}
-function stopListening(){if(unsubscribeOrders){unsubscribeOrders();unsubscribeOrders=null;}if(unsubscribeProducts){unsubscribeProducts();unsubscribeProducts=null;}if(unsubscribeSpecials){unsubscribeSpecials();unsubscribeSpecials=null;}}
+function showDashboard(u){$("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("welcome").textContent=u.email;listenOrders();listenProducts();listenSpecials();listenSite();}
+function stopListening(){stopSite();if(unsubscribeOrders){unsubscribeOrders();unsubscribeOrders=null;}if(unsubscribeProducts){unsubscribeProducts();unsubscribeProducts=null;}if(unsubscribeSpecials){unsubscribeSpecials();unsubscribeSpecials=null;}}
 
 /* TABS */
-const TITLES={overview:"Orders",inventory:"Inventory",specials:"Specials"};
+const TITLES={overview:"Orders",inventory:"Inventory",specials:"Specials",storefront:"Storefront"};
 function setTab(tab){
  document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));
- ["overview","inventory","specials"].forEach(t=>$(t+"Tab").classList.toggle("hidden",t!==tab));
+ ["overview","inventory","specials","storefront"].forEach(t=>$(t+"Tab").classList.toggle("hidden",t!==tab));
  $("pageTitleMobile").textContent=TITLES[tab];window.scrollTo({top:0});
  if(location.hash!=="#"+tab)history.replaceState(null,"","#"+tab);
 }
@@ -566,21 +655,68 @@ function renderProducts(){
 }
 function openForm(){$("formCard").classList.remove("hidden");}
 function closeForm(){resetProductForm();$("formCard").classList.add("hidden");}
-function updateImgPreview(){const v=$("img").value.trim(),im=$("imgPreview");if(!v){im.classList.add("hidden");return;}im.src=v;im.classList.remove("hidden");im.onerror=()=>im.classList.add("hidden");im.onload=()=>im.classList.remove("hidden");}
+let photos=[];
+const MAX_PHOTOS=8;
+function pid(){return "p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function renderPhotos(){
+ const g=$("photoGrid");
+ $("photoCount").textContent=photos.length+" of "+MAX_PHOTOS;
+ if(!photos.length){g.innerHTML='<div class="photo-empty">No photos yet. Tap Upload photos to take one or choose from your gallery.</div>';return;}
+ g.innerHTML=photos.map((p,i)=>p.uploading
+  ?'<div class="photo-tile"><div class="photo-prog">Uploading '+p.pct+'%<i style="width:'+p.pct+'%"></i></div></div>'
+  :'<div class="photo-tile"><img src="'+safe(p.url)+'" alt="Product photo '+(i+1)+'" onerror="this.style.opacity=.25">'+(i===0?'<span class="photo-main">Main</span>':'')+'<div class="photo-actions">'+(i>0?'<button type="button" data-pmain="'+p.id+'">Make main</button>':'')+'<button type="button" data-pdel="'+p.id+'">Remove</button></div></div>').join("");
+}
+function resizeImage(file,max){return new Promise((res,rej)=>{
+ const url=URL.createObjectURL(file),img=new Image();
+ img.onload=()=>{URL.revokeObjectURL(url);let w=img.naturalWidth,h=img.naturalHeight;const s=Math.min(1,max/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+  c.toBlob(b=>b?res(b):rej(new Error("Could not process the image.")),"image/jpeg",0.86);};
+ img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("That file could not be read as an image."));};
+ img.src=url;});}
+async function uploadPhoto(file){
+ if(photos.length>=MAX_PHOTOS){toast("A product can have up to "+MAX_PHOTOS+" photos.",true);return;}
+ if(!/^image\//.test(file.type)){toast(file.name+" is not an image.",true);return;}
+ const item={id:pid(),uploading:true,pct:0};photos.push(item);renderPhotos();
+ try{
+  const blob=await resizeImage(file,1400);
+  const task=storage.ref("products/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg").put(blob,{contentType:"image/jpeg",cacheControl:"public,max-age=31536000"});
+  task.on("state_changed",s=>{item.pct=Math.round(s.bytesTransferred/s.totalBytes*100);renderPhotos();});
+  await task;
+  item.url=await task.snapshot.ref.getDownloadURL();item.uploading=false;
+ }catch(e){photos=photos.filter(p=>p!==item);toast("Upload failed: "+(e.code==="storage/unauthorized"?"you do not have permission. Check your Storage rules.":e.message),true);}
+ renderPhotos();
+}
+async function handleFiles(files){await Promise.all(Array.from(files).map(uploadPhoto));$("photoFiles").value="";}
+function addPhotoUrl(){
+ const v=$("photoUrl").value.trim();
+ if(!/^https?:\/\//i.test(v)){toast("Paste a full image link starting with https://",true);return;}
+ if(photos.length>=MAX_PHOTOS){toast("A product can have up to "+MAX_PHOTOS+" photos.",true);return;}
+ photos.push({id:pid(),url:v});$("photoUrl").value="";renderPhotos();
+}
+$("addPhotos").addEventListener("click",()=>$("photoFiles").click());
+$("photoFiles").addEventListener("change",e=>handleFiles(e.target.files));
+$("addPhotoUrl").addEventListener("click",addPhotoUrl);
+$("photoUrl").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addPhotoUrl();}});
+$("photoGrid").addEventListener("click",e=>{
+ const m=e.target.closest("[data-pmain]"),d=e.target.closest("[data-pdel]");
+ if(m){const i=photos.findIndex(p=>p.id===m.dataset.pmain);if(i>0){photos.unshift(photos.splice(i,1)[0]);renderPhotos();}}
+ if(d){photos=photos.filter(p=>p.id!==d.dataset.pdel);renderPhotos();}
+});
 function resetProductForm(){
  $("productForm").reset();$("productId").value="";$("category").value="iphones";$("stockQty").value="1";$("active").checked=true;$("featured").value="false";
- $("formTitle").textContent="Add new product";$("saveProduct").textContent="Save product";$("cancelEdit").classList.add("hidden");$("productMessage").textContent="";updateImgPreview();
+ $("formTitle").textContent="Add new product";$("saveProduct").textContent="Save product";$("cancelEdit").classList.add("hidden");$("productMessage").textContent="";photos=[];renderPhotos();
 }
 function editProduct(id){
  const p=allProducts.find(x=>x.id===id);if(!p)return;
  openForm();
  $("productId").value=p.id;$("category").value=p.category||"iphones";$("cond").value=p.cond||"pre-owned";$("model").value=p.model||"";$("spec").value=p.spec||"";
  $("price").value=String(p.price||"").replace(/[^\d.]/g,"");$("stockQty").value=Number(p.stockQty||0);$("batteryHealth").value=p.batteryHealth||"";
- $("badge").value=p.badge||"";$("label").value=p.label||"";$("img").value=p.img||"";$("desc").value=p.desc||"";
+ $("badge").value=p.badge||"";$("label").value=p.label||"";$("desc").value=p.desc||"";
  $("conditionNotes").value=p.conditionNotes||"";$("points").value=Array.isArray(p.points)?p.points.join("\n"):"";$("yoco").value=p.yoco||"";
  $("shape").value=p.shape||"single";$("featured").value=String(!!p.featured);$("active").checked=p.active!==false;
  $("formTitle").textContent="Edit product";$("saveProduct").textContent="Update product";$("cancelEdit").classList.remove("hidden");
- $("productMessage").textContent="Editing "+p.model;updateImgPreview();$("formCard").scrollIntoView({behavior:"smooth",block:"start"});
+ $("productMessage").textContent="Editing "+p.model;
+ photos=[p.img].concat(Array.isArray(p.images)?p.images:[]).filter((u,i,a)=>u&&a.indexOf(u)===i).slice(0,MAX_PHOTOS).map(u=>({id:pid(),url:u}));renderPhotos();$("formCard").scrollIntoView({behavior:"smooth",block:"start"});
 }
 async function deleteProduct(id){
  const p=allProducts.find(x=>x.id===id);if(!p)return;
@@ -600,17 +736,18 @@ $("kpiLow").style.cursor="pointer";$("kpiLow").addEventListener("click",()=>{cat
 $("productSearch").addEventListener("input",renderProducts);$("refreshProducts").addEventListener("click",listenProducts);
 $("cancelEdit").addEventListener("click",closeForm);$("closeForm").addEventListener("click",closeForm);
 $("newProductBtn").addEventListener("click",()=>{resetProductForm();openForm();$("formCard").scrollIntoView({behavior:"smooth",block:"start"});$("model").focus();});
-$("img").addEventListener("input",updateImgPreview);
 $("productForm").addEventListener("submit",async e=>{
  e.preventDefault();const id=$("productId").value,numericPrice=$("price").value.trim();
  const product={
   category:$("category").value,cond:$("cond").value,model:$("model").value.trim(),spec:$("spec").value.trim(),badge:$("badge").value.trim(),
-  img:$("img").value.trim(),shape:$("shape").value,c:["#e6d3b3","#bfa57a"],desc:$("desc").value.trim(),
+  img:"",images:[],shape:$("shape").value,c:["#e6d3b3","#bfa57a"],desc:$("desc").value.trim(),
   points:$("points").value.split("\n").map(x=>x.trim()).filter(Boolean),
   price:numericPrice?money(Number(numericPrice)):"",label:$("label").value.trim()||"Price",yoco:$("yoco").value.trim(),
   featured:$("featured").value==="true",stockQty:Number($("stockQty").value),batteryHealth:$("batteryHealth").value.trim(),
   conditionNotes:$("conditionNotes").value.trim(),active:$("active").checked,updatedAt:firebase.firestore.FieldValue.serverTimestamp()
  };
+ if(photos.some(p=>p.uploading)){toast("Wait for the photos to finish uploading.",true);return;}
+ const urls=photos.filter(p=>p.url).map(p=>p.url);product.img=urls[0]||"";product.images=urls;
  if(!product.model||!product.spec){toast("Enter the product name and specifications.",true);return;}
  if(numericPrice&&(!Number.isFinite(Number(numericPrice))||Number(numericPrice)<0)){toast("Enter a valid price.",true);return;}
  try{
@@ -689,6 +826,114 @@ $("cancelSpecialEdit").addEventListener("click",resetSpecialForm);$("refreshSpec
 $("specialProduct").addEventListener("change",()=>{const p=allProducts.find(x=>x.id===$("specialProduct").value);if(p&&p.price)$("specialPrice").placeholder="Regular price: "+p.price;updateSpecialPreview();});
 $("specialPrice").addEventListener("input",updateSpecialPreview);
 resetSpecialForm();
+
+/* STOREFRONT: SALE BANNER + SCROLLING MESSAGES */
+let siteUnsubs=[],savedSale=null,savedTick=null,siteLoaded={sale:false,tick:false},tickItems=[];
+function stopSite(){siteUnsubs.forEach(f=>f());siteUnsubs=[];siteLoaded={sale:false,tick:false};}
+function listenSite(){
+ stopSite();
+ const col=db.collection("siteSettings");
+ siteUnsubs.push(col.doc("saleBanner").onSnapshot(s=>{savedSale=s.exists?s.data():null;if(!siteLoaded.sale){siteLoaded.sale=true;fillSale(savedSale);}updateSaleStatus();},e=>toast("Could not load sale banner: "+e.message,true)));
+ siteUnsubs.push(col.doc("announcements").onSnapshot(s=>{savedTick=s.exists?s.data():null;if(!siteLoaded.tick){siteLoaded.tick=true;fillTick(savedTick);}},e=>toast("Could not load scrolling messages: "+e.message,true)));
+}
+
+/* sale banner */
+const SALE_PRESETS=["#catalog","#gift-guide","https://wa.me/27764533222"];
+function saleStateOf(c){
+ if(!c||c.enabled!==true)return "Off";
+ const now=Date.now(),s=dateValue(c.startAt),e=dateValue(c.endAt);
+ if(s&&now<s.getTime())return "Scheduled";if(e&&now>e.getTime())return "Expired";return "Live";
+}
+function updateSaleStatus(){
+ const st=saleStateOf(savedSale),el=$("saleStatus");
+ el.textContent=st==="Live"?"Live on website":st;el.className="badge "+(st==="Live"?"b-green":st==="Scheduled"?"b-amber":st==="Expired"?"b-red":"b-grey");
+ $("navSale").classList.toggle("hidden",st!=="Live");
+}
+function fillSale(c){
+ c=c||{};
+ $("saleEnabled").checked=c.enabled===true;$("saleHeadline").value=c.headline||"";$("saleSub").value=c.subheadline||"";$("saleCtaText").value=c.ctaText||"";
+ const link=c.ctaLink||"#catalog";
+ if(SALE_PRESETS.indexOf(link)>=0){$("saleLinkType").value=link;$("saleLinkCustom").value="";}else{$("saleLinkType").value="custom";$("saleLinkCustom").value=link;}
+ $("saleCustomWrap").classList.toggle("hidden",$("saleLinkType").value!=="custom");
+ $("saleTheme").value=c.theme||"red";
+ $("saleStart").value=dateValue(c.startAt)?toLocalInput(dateValue(c.startAt)):"";$("saleEnd").value=dateValue(c.endAt)?toLocalInput(dateValue(c.endAt)):"";
+ $("saleCountdown").checked=c.showCountdown===true;renderSalePreview();
+}
+function readSale(){
+ const type=$("saleLinkType").value,start=$("saleStart").value,end=$("saleEnd").value;
+ return {enabled:$("saleEnabled").checked,headline:$("saleHeadline").value.trim(),subheadline:$("saleSub").value.trim(),ctaText:$("saleCtaText").value.trim(),
+  ctaLink:type==="custom"?$("saleLinkCustom").value.trim():type,theme:$("saleTheme").value,
+  startAt:start?new Date(start):null,endAt:end?new Date(end):null,showCountdown:$("saleCountdown").checked};
+}
+function renderSalePreview(){
+ const c=readSale();
+ $("salePreview").innerHTML=gtSaleHTML(c,c.showCountdown&&c.endAt?(gtCountdown(c.endAt.getTime())||"00h 00m 00s"):"");
+}
+["saleHeadline","saleSub","saleCtaText","saleTheme","saleStart","saleEnd","saleCountdown","saleLinkCustom"].forEach(id=>$(id).addEventListener("input",renderSalePreview));
+$("saleLinkType").addEventListener("change",()=>{$("saleCustomWrap").classList.toggle("hidden",$("saleLinkType").value!=="custom");renderSalePreview();});
+$("salePreview").addEventListener("click",e=>{if(e.target.closest("a"))e.preventDefault();});
+$("saleDiscard").addEventListener("click",()=>{fillSale(savedSale);toast("Changes discarded.");});
+$("saleSave").addEventListener("click",async()=>{
+ const c=readSale();
+ if(c.enabled&&!c.headline){toast("Enter a headline before showing the banner.",true);$("saleHeadline").focus();return;}
+ if(c.ctaText&&!gtLinkOk(c.ctaLink)){toast("The button link must start with https://, # or /.",true);return;}
+ if(c.startAt&&isNaN(c.startAt)||c.endAt&&isNaN(c.endAt)){toast("Check the start and end times.",true);return;}
+ if(c.startAt&&c.endAt&&c.endAt<=c.startAt){toast("The end time must be after the start time.",true);return;}
+ if(c.showCountdown&&!c.endAt){toast("Set an end time to show a countdown.",true);$("saleEnd").focus();return;}
+ const data=Object.assign({},c,{startAt:c.startAt?firebase.firestore.Timestamp.fromDate(c.startAt):null,endAt:c.endAt?firebase.firestore.Timestamp.fromDate(c.endAt):null,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+ $("saleSave").disabled=true;$("saleSave").textContent="Saving...";
+ try{await db.collection("siteSettings").doc("saleBanner").set(data);toast(c.enabled?"Sale banner saved. It is live on the website.":"Sale banner saved. It is hidden.");}
+ catch(e){toast("Could not save the sale banner: "+e.message,true);}
+ finally{$("saleSave").disabled=false;$("saleSave").textContent="Save sale banner";}
+});
+
+/* scrolling messages */
+function fillTick(c){
+ c=c||{};
+ $("tickEnabled").checked=c.enabled===true;$("tickGift").checked=c.showGiftPrices!==false;$("tickSpeed").value=c.speed||"normal";
+ tickItems=(Array.isArray(c.items)?c.items:[]).map(i=>({text:String(i.text||""),link:String(i.link||"")}));
+ renderTickList();
+}
+function renderTickList(){
+ if(!tickItems.length){$("tickList").innerHTML='<div class="photo-empty">No messages yet. Tap Add message to write your first one.</div>';renderTickPreview();return;}
+ $("tickList").innerHTML=tickItems.map((it,i)=>'<div class="row p-3 space-y-2" data-ti="'+i+'"><div class="flex flex-wrap gap-2"><input data-tf="text" maxlength="140" value="'+safe(it.text)+'" placeholder="e.g. Black Friday: R500 off all pre-owned iPhones" style="flex:1;min-width:200px" aria-label="Message '+(i+1)+'"><div class="flex gap-1"><button type="button" data-tup class="btn btn-sm" aria-label="Move up"'+(i===0?" disabled":"")+'>↑</button><button type="button" data-tdown class="btn btn-sm" aria-label="Move down"'+(i===tickItems.length-1?" disabled":"")+'>↓</button><button type="button" data-tdel class="btn btn-danger btn-sm">Remove</button></div></div><input data-tf="link" value="'+safe(it.link)+'" placeholder="Link (optional), e.g. #catalog or https://..." style="min-height:38px" aria-label="Link for message '+(i+1)+'"></div>').join("");
+ renderTickPreview();
+}
+function renderTickPreview(){
+ const parts=[];if($("tickGift").checked)parts.push('<span style="font-weight:600;color:#fff"><b style="background:#f59e0b;color:#09090b;font-size:10px;padding:2px 8px;border-radius:4px;margin-right:8px">GIFT GUIDE</b>Live prices appear here</span>');
+ tickItems.filter(i=>i.text.trim()).forEach(i=>parts.push('<span style="color:#d4d4d8;font-weight:500">'+safe(i.text)+'</span>'));
+ const el=$("tickPreview");
+ if(!parts.length){el.innerHTML='<div style="padding:0 16px;color:#6b7280">Your messages will scroll here.</div>';return;}
+ let half=parts.join('<span class="sep">✦</span>')+'<span class="sep">✦</span>';
+ const speed={slow:36,normal:60,fast:100}[$("tickSpeed").value]||60;
+ el.innerHTML='<div class="tr"><div>'+half+'</div><div aria-hidden="true">'+half+'</div></div>';
+ const w=el.firstChild.firstChild.getBoundingClientRect().width||600;el.firstChild.style.setProperty("--tp-dur",Math.max(8,w/speed)+"s");
+}
+$("tickList").addEventListener("input",e=>{const f=e.target.closest("[data-tf]");if(!f)return;const i=Number(f.closest("[data-ti]").dataset.ti);tickItems[i][f.dataset.tf]=f.value;renderTickPreview();});
+$("tickList").addEventListener("click",e=>{
+ const row=e.target.closest("[data-ti]");if(!row)return;const i=Number(row.dataset.ti);
+ if(e.target.closest("[data-tdel]"))tickItems.splice(i,1);
+ else if(e.target.closest("[data-tup]")&&i>0)tickItems.splice(i-1,0,tickItems.splice(i,1)[0]);
+ else if(e.target.closest("[data-tdown]")&&i<tickItems.length-1)tickItems.splice(i+1,0,tickItems.splice(i,1)[0]);
+ else return;
+ renderTickList();
+});
+$("tickAdd").addEventListener("click",()=>{if(tickItems.length>=12){toast("You can have up to 12 messages.",true);return;}tickItems.push({text:"",link:""});renderTickList();const ins=$("tickList").querySelectorAll('[data-tf="text"]');ins[ins.length-1].focus();});
+$("tickGift").addEventListener("change",renderTickPreview);$("tickSpeed").addEventListener("change",renderTickPreview);
+$("tickDiscard").addEventListener("click",()=>{fillTick(savedTick);toast("Changes discarded.");});
+$("tickSave").addEventListener("click",async()=>{
+ const items=tickItems.map(i=>({text:i.text.trim(),link:i.link.trim()})).filter(i=>i.text);
+ const bad=items.find(i=>i.link&&!gtLinkOk(i.link));
+ if(bad){toast("The link for \""+bad.text.slice(0,30)+"\" must start with https://, # or /.",true);return;}
+ if($("tickEnabled").checked&&!items.length&&!$("tickGift").checked){toast("Add at least one message, or turn on the gift-guide prices.",true);return;}
+ $("tickSave").disabled=true;$("tickSave").textContent="Saving...";
+ try{
+  await db.collection("siteSettings").doc("announcements").set({enabled:$("tickEnabled").checked,showGiftPrices:$("tickGift").checked,speed:$("tickSpeed").value,items,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  tickItems=items;renderTickList();toast($("tickEnabled").checked?"Messages saved. They are live on the website.":"Messages saved. The website is using its default messages.");
+ }catch(e){toast("Could not save messages: "+e.message,true);}
+ finally{$("tickSave").disabled=false;$("tickSave").textContent="Save messages";}
+});
+renderPhotos();renderTickList();renderSalePreview();
 
 /* AUTHENTICATION */
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginError").textContent="Signing in...";try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);}catch(err){$("loginError").textContent=err.message;}});
